@@ -36,7 +36,8 @@ const s3 = () => {
   const client = new S3Client({
     region: process.env.S3_REGION ?? "auto",
     endpoint: process.env.S3_ENDPOINT || undefined,
-    forcePathStyle: !!process.env.S3_ENDPOINT,
+    // path style suits most self-hosted stores; S3_PATH_STYLE=0 for stores that put the bucket in the host name (Railway buckets)
+    forcePathStyle: !!process.env.S3_ENDPOINT && process.env.S3_PATH_STYLE !== "0",
     credentials: process.env.S3_ACCESS_KEY_ID ? { accessKeyId: process.env.S3_ACCESS_KEY_ID, secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? "" } : undefined,
   });
   return { client, bucket };
