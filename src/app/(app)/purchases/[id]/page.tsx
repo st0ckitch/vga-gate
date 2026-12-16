@@ -76,6 +76,7 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
                   {e.files.map((f) => (
                     <a key={f.id} className="mr-3 text-brand underline" href={f.url}>
                       {f.fileName}
+                      {data.staff && f.clientVisible ? ` (${t("purchases.sharedWithClient")})` : ""}
                     </a>
                   ))}
                 </li>
@@ -107,6 +108,10 @@ export default async function PurchasePage({ params }: { params: Promise<{ id: s
               <Field label={t("purchases.files")} htmlFor="files">
                 <input id="files" name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" className="text-sm" />
               </Field>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="filesForClient" /> {t("purchases.filesForClient")}
+              </label>
+              <Hint>{t("purchases.filesForClientHint")}</Hint>
               <SubmitButton>{t("purchases.saveStage")}</SubmitButton>
             </ActionForm>
           ) : null}

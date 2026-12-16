@@ -12,7 +12,7 @@ import { setPurchaseStage, setRealCost, setShipping } from "@/server/services/pu
 export async function stageAction(_: ActionState, data: FormData): Promise<ActionState> {
   const actor = await requireSession();
   return run(async () => {
-    await setPurchaseStage(actor, str(data, "id"), { stage: str(data, "stage"), happenedOn: str(data, "happenedOn"), note: str(data, "note") }, filesFrom(data, "files"));
+    await setPurchaseStage(actor, str(data, "id"), { stage: str(data, "stage"), happenedOn: str(data, "happenedOn"), note: str(data, "note"), filesForClient: data.get("filesForClient") === "on" }, filesFrom(data, "files"));
     revalidatePath("/purchases", "layout");
   });
 }

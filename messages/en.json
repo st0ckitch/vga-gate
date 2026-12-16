@@ -131,7 +131,8 @@
     "partnerCapNotSet": "The owner has not set this cap for your company yet.",
     "partnerClientLimit": "Your company can have at most {max} clients.",
     "partnerCapExceeded": "{field} is above the cap of {cap} set by the owner.",
-    "confirmMismatch": "The email address does not match."
+    "confirmMismatch": "The email address does not match.",
+    "damageUserLimit": "You have reached today's limit of {max} damage estimates. Try again tomorrow."
   },
   "auth": {
     "signIn": "Sign in",
@@ -341,7 +342,8 @@
     "featureWebhooksHint": "When off, no event is queued or sent.",
     "featureBrowserHelper": "Browser helper",
     "featureBrowserHelperHint": "The toolbar button that opens a lot in this app from the address bar.",
-    "damageDailyCapUsd": "Damage estimate: daily spending cap (USD)"
+    "damageDailyCapUsd": "Damage estimate: daily spending cap (USD)",
+    "damagePerUserDaily": "Damage estimate: estimates per person per day"
   },
   "profile": {
     "title": "My profile",
@@ -906,7 +908,10 @@
     "createInvoice": "Create invoice from this purchase",
     "language": "Language",
     "linkExpires": "File links work for 10 minutes. Reload the page for new ones.",
-    "bid": "Bid request"
+    "bid": "Bid request",
+    "filesForClient": "The client may see these files",
+    "filesForClientHint": "Leave this off for auction paperwork: an auction invoice or bill of sale usually shows the buyer number.",
+    "sharedWithClient": "shared with client"
   },
   "invoices": {
     "title": "Invoices",

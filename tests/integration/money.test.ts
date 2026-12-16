@@ -287,6 +287,12 @@ describe("delivery (5.7)", () => {
     await expect(setShipping(manager, purchaseId, { containerNumber: "", shippingLine: "", trackingLink: "javascript:alert(1)", titleReceived: false })).rejects.toMatchObject({ code: "invalid" });
     expect((await listPurchases(otherClient)).some((x) => x.id === purchaseId)).toBe(false);
     expect((await db.select().from(notification).where(and(eq(notification.userId, client.userId), eq(notification.type, "purchaseStage"), eq(notification.link, `/purchases/${purchaseId}`)))).length).toBe(2);
+    // files are staff-only unless marked for the client: auction paperwork can show the buyer number
+    expect(mine.purchase.events.flatMap((e) => e.files)).toEqual([]);
+    await setPurchaseStage(manager, purchaseId, { stage: "at_warehouse", happenedOn: "2026-12-23", note: "", filesForClient: true }, [file(PNG, "car at warehouse.png")]);
+    const after = await getPurchase(client, purchaseId);
+    expect(after.purchase.events.flatMap((e) => e.files.map((f) => f.fileName))).toEqual(["car at warehouse.png"]);
+    expect((await getPurchase(manager, purchaseId)).purchase.events.flatMap((e) => e.files).length).toBe(4);
   });
 
   it("real cost next to the estimate, line by line", async () => {

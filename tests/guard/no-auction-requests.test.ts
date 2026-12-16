@@ -95,6 +95,8 @@ describe("no requests to auction sites", () => {
     for (const h of AUCTION_HOSTS) {
       expect(isAuctionHost(h)).toBe(true);
       expect(isAuctionHost("www." + h)).toBe(true);
+      expect(isAuctionHost(h + ".")).toBe(true); // a fully qualified name with a trailing dot is the same host
+      expect(isAuctionHost(h.toUpperCase())).toBe(true);
     }
     expect(isAuctionHost("vpic.nhtsa.dot.gov")).toBe(false);
     expect(isAuctionHost("not" + AUCTION_HOSTS[0])).toBe(false);

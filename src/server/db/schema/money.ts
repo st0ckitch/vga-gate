@@ -1,4 +1,4 @@
-import { bigint, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { purchase } from "./bids";
 import { office } from "./people";
@@ -59,6 +59,8 @@ export const document = pgTable(
     sha256: text("sha256").notNull(),
     storageKey: text("storage_key").notNull().unique(),
     uploadedBy: uuid("uploaded_by").references(() => user.id),
+    /** Stage files only: off unless the person uploading says the client may have the file */
+    clientVisible: boolean("client_visible").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("document_owner_idx").on(t.ownerType, t.ownerId)],

@@ -1,5 +1,5 @@
 import { parse as csvParse } from "csv-parse";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, open, rm, stat } from "node:fs/promises";
@@ -24,6 +24,7 @@ import { notify } from "./notifications";
 export const UPLOAD_DIR = () => process.env.UPLOAD_DIR ?? join(process.cwd(), "var", "uploads");
 export const MAX_IMPORT_BYTES = 2 * 1024 * 1024 * 1024;
 const SAMPLE_ROWS = 20;
+export const MAX_PENDING_UPLOADS = 3;
 
 const headerHash = (header: string[]) => createHash("sha256").update(header.map((h) => h.trim().toLowerCase()).join("\u0001")).digest("hex");
 
@@ -66,6 +67,12 @@ export async function receiveUpload(actor: Actor, fileName: string, body: Readab
   requireEnabled("copart_member_file");
   const name = fileName.replace(/[^\w.\- ()]/g, "_").slice(-120) || "upload.csv";
   if (!/\.(csv|txt)$/i.test(name)) throw new AppError("notCsv");
+  // a file that was uploaded and never imported takes disk space: at most a few may wait per person
+  const waiting = await db.select({ id: importBatch.id, storedPath: importBatch.storedPath }).from(importBatch).where(and(eq(importBatch.uploadedBy, actor.userId), eq(importBatch.status, "uploaded"))).orderBy(desc(importBatch.createdAt));
+  for (const old of waiting.slice(MAX_PENDING_UPLOADS - 1)) {
+    if (old.storedPath) await rm(old.storedPath, { force: true });
+    await db.delete(importBatch).where(and(eq(importBatch.id, old.id), eq(importBatch.status, "uploaded")));
+  }
   const dir = join(UPLOAD_DIR(), "imports");
   await mkdir(dir, { recursive: true });
   const path = join(dir, `${randomUUID()}.csv`);
@@ -338,4 +345,14 @@ export async function importErrorsCsv(actor: Actor, id: string): Promise<string>
   // a leading = + - @ would be run as a formula by a spreadsheet program
   const safe = (v: string) => (/^[=+\-@\t\r]/.test(v) ? "'" + v : v);
   return ["row,reason,original values", ...rows.map((r) => [r.rowNo, esc(r.reason), ...(r.raw ?? []).map((c) => esc(safe(c)))].join(","))].join("\r\n");
+}
+
+/** Uploads that were never imported are removed after a day, file and row. Run by the daily job. */
+export async function pruneStaleUploads(now = new Date()): Promise<number> {
+  const old = await db.select({ id: importBatch.id, storedPath: importBatch.storedPath }).from(importBatch).where(and(eq(importBatch.status, "uploaded"), lt(importBatch.createdAt, new Date(now.getTime() - 24 * 3600000))));
+  for (const b of old) {
+    if (b.storedPath) await rm(b.storedPath, { force: true });
+    await db.delete(importBatch).where(and(eq(importBatch.id, b.id), eq(importBatch.status, "uploaded")));
+  }
+  return old.length;
 }

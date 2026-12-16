@@ -116,12 +116,13 @@ export async function getPurchase(actor: Actor, id: string) {
   const staff = isStaff(actor);
   const [l] = await db.select().from(lot).where(eq(lot.id, p.lotId));
   const events = await db.select().from(purchaseEvent).where(eq(purchaseEvent.purchaseId, id)).orderBy(asc(purchaseEvent.createdAt));
+  // a client gets only the files staff marked for them: an auction invoice can show the buyer number
   const files = await documentsFor("purchase_event", events.map((e) => e.id));
   const base = {
     id: p.id, lotId: p.lotId, bidRequestId: p.bidRequestId, lotNumber: l!.lotNumber, auction: l!.auction, car: [l!.year, l!.make, l!.model].filter(Boolean).join(" "), vin: l!.vin,
     amount: p.amount, currency: p.currency, saleDate: p.saleDate, paymentDeadline: p.paymentDeadline, paidAt: p.paidAt, state: payState(p), stage: p.stage,
     containerNumber: p.containerNumber, shippingLine: p.shippingLine, trackingLink: p.trackingLink, titleReceivedAt: p.titleReceivedAt, clientId: p.clientId, officeId: p.officeId,
-    events: events.map((e) => ({ id: e.id, stage: e.stage, happenedOn: e.happenedOn, note: staff ? e.note : null, actorName: staff ? e.actorName : null, files: files.filter((f) => f.ownerId === e.id) })),
+    events: events.map((e) => ({ id: e.id, stage: e.stage, happenedOn: e.happenedOn, note: staff ? e.note : null, actorName: staff ? e.actorName : null, files: files.filter((f) => f.ownerId === e.id && (staff || f.clientVisible)) })),
     canManage: policy.managePurchase(actor, p),
   };
   if (!staff) return { staff: false as const, purchase: base };
@@ -134,7 +135,7 @@ export async function getPurchase(actor: Actor, id: string) {
   return { staff: true as const, purchase: { ...base, accountLabel: acc?.label ?? null, auctionFees: p.auctionFees, quoteId: p.quoteId, costs: [...estimate, ...extra] } };
 }
 
-const stageInput = z.object({ stage: z.enum(PURCHASE_STAGES), happenedOn: day, note: text(1000) });
+const stageInput = z.object({ stage: z.enum(PURCHASE_STAGES), happenedOn: day, note: text(1000), filesForClient: z.boolean().default(false) });
 
 /** Each change stores date, person, note and files. Moving to "paid to auction" also marks the purchase as paid. */
 export async function setPurchaseStage(actor: Actor, id: string, input: unknown, files: File[] = []) {
@@ -146,8 +147,8 @@ export async function setPurchaseStage(actor: Actor, id: string, input: unknown,
     const paidNow = v.stage !== "won" && !p.paidAt;
     await tx.update(purchase).set({ stage: v.stage, ...(paidNow ? { paidAt: new Date(), paidBy: actor.userId } : {}), updatedAt: new Date() }).where(eq(purchase.id, id));
     const [ev] = await tx.insert(purchaseEvent).values({ purchaseId: id, stage: v.stage, happenedOn: v.happenedOn, note: v.note, actorId: actor.userId, actorName: actor.name }).returning({ id: purchaseEvent.id });
-    for (const f of files) await storeUpload(tx, actor, { type: "purchase_event", id: ev!.id }, f);
-    await logAction(tx, actor, { action: "purchase.stage_changed", entityType: "purchase", entityId: id, officeId: p.officeId, oldValues: { stage: p.stage }, newValues: { stage: v.stage, happenedOn: v.happenedOn, files: files.length } });
+    for (const f of files) await storeUpload(tx, actor, { type: "purchase_event", id: ev!.id }, f, "any", v.filesForClient);
+    await logAction(tx, actor, { action: "purchase.stage_changed", entityType: "purchase", entityId: id, officeId: p.officeId, oldValues: { stage: p.stage }, newValues: { stage: v.stage, happenedOn: v.happenedOn, files: files.length, filesForClient: v.filesForClient } });
     const { emitWebhook } = await import("./webhooks");
     await emitWebhook(tx, "purchase.stage_changed", { purchaseId: id, lotId: p.lotId, stage: v.stage, previousStage: p.stage, happenedOn: v.happenedOn });
     if (p.clientId && p.stage !== v.stage) {

@@ -5,7 +5,7 @@ You look after purchases, invoices, payments and exports for your office.
 ## Purchases
 - A purchase appears by itself when a bid is marked won. **Purchases** lists them, unpaid first, with the payment deadline to the auction.
 - You get an alert two days before a deadline, on the day, and every day while it is overdue. An overdue purchase blocks new approvals on that auction account until it is paid.
-- Open a purchase to **record a stage** (paid to auction, picked up, at warehouse, loaded, at sea, arrived, customs cleared, delivered) with its date, a note and files. Notes are for staff only.
+- Open a purchase to **record a stage** (paid to auction, picked up, at warehouse, loaded, at sea, arrived, customs cleared, delivered) with its date, a note and files. Notes are for staff only. Files are for staff only too, unless you tick **The client may see these files**. Leave it off for auction paperwork, which usually shows the buyer number.
 - Enter the container number, shipping line, tracking link and whether the title was received.
 - **Real cost next to the estimate**: enter what each line really cost. The difference is shown line by line.
 

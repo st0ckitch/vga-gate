@@ -26,6 +26,8 @@ export const SETTINGS = {
   featureBrowserHelper: z.boolean().default(true),
   /** 5.10 daily spending cap in USD for the damage estimate. 0 = no calls at all */
   damageDailyCapUsd: z.coerce.number().min(0).max(10000).default(5),
+  /** estimates one person may ask for in a day */
+  damagePerUserDaily: z.coerce.number().int().min(1).max(1000).default(20),
   /** what goes on invoices (TASK.md 13.9). Entered here, never in a file. Empty = "not set" */
   companyLegalName: z.string().max(200).default(""),
   companyIdNumber: z.string().max(60).default(""),

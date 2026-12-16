@@ -47,3 +47,25 @@ Minor hardening notes (not counted as findings):
 - **Database roles.** The runtime role loses UPDATE, DELETE and TRUNCATE on `action_log`, and triggers reject those for every role.
 - **Outbound requests.** vPIC, NBG and Telegram use fixed hosts with timeouts; webhooks require https, refuse credentials and do not follow redirects. Apart from M3, no code path sends a request to an auction host.
 - **Backups.** AES-256-GCM with a separate key, file mode 0600, the password passed to `pg_dump` through the environment; restore verifies the tag before touching the target database.
+
+
+## Status of each finding (16 December 2026)
+
+All findings are closed in code, each with a test, except L10, which also needs one setting on the server.
+
+| # | Status | What was done | Test |
+|---|---|---|---|
+| M1 | Fixed | Owner check runs before the workbook is opened; sheets over 25,000 rows are refused | `tests/integration/costs.test.ts` |
+| M2 | Fixed | `listClients` counts staff roles only | `tests/integration/extras.test.ts` (partners) |
+| M3 | Fixed | A trailing dot and upper case are removed before a host is compared | `tests/guard/no-auction-requests.test.ts` |
+| L1 | Fixed | The webhook connects to the address that was checked (no second DNS lookup); NAT64, 6to4, old site-local, 198.18.0.0/15 and 192.0.0.0/24 are blocked; anything that is not an address is refused | `tests/integration/extras.test.ts` (webhooks) |
+| L2 | Fixed | Links are removed from a stored email once it has really been sent; emails older than 30 days are deleted by the daily job. Without SMTP the email stays in the table for 30 days, because that table is then the only copy | - |
+| L3 | Fixed | The client view of an invoice is built from an allow-list | `tests/integration/money.test.ts` |
+| L4 | Fixed | Staff names and internal quote inputs are no longer sent to clients | `tests/integration/bids.test.ts`, `costs.test.ts` |
+| L5 | Fixed | A stage file reaches the client only when the person uploading ticks "The client may see these files". Off by default. Files uploaded before this change are staff-only | `tests/integration/money.test.ts` |
+| L6 | Fixed | An invitation cannot be replaced by someone who could not have sent it | `tests/integration/extras.test.ts` (partners) |
+| L7 | Fixed | The token is checked before the password is hashed | `tests/integration/phase1.test.ts` |
+| L8 | Fixed | Each call reserves $0.25 under a lock before it is made; a failed call keeps the reserve; one person has a daily number of estimates (Settings, default 20) | `tests/integration/extras.test.ts` (damage) |
+| L9 | Fixed | At most 3 uploads wait per person (the oldest makes room); uploads never imported are deleted after a day | `tests/integration/lots.test.ts` |
+| L10 | Partly | Backups use `BACKUP_DATABASE_URL` when it is set. **To do on the server:** create a read-only role and set that variable, so the worker no longer needs the schema owner's address | - |
+| L11 | Fixed | A partner that is inactive, or the feature switched off, gives no partner access; partners read their clients' records and cannot change them | `tests/integration/extras.test.ts` (partners) |

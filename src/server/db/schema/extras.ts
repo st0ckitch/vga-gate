@@ -26,6 +26,25 @@ export const damageReport = pgTable(
   (t) => [index("damage_report_day_idx").on(t.day), index("damage_report_user_idx").on(t.userId, t.createdAt)],
 );
 
+/**
+ * One row per call to the model, written BEFORE the call with a reserved cost, so that parallel calls cannot
+ * pass the daily cap together. Afterwards the row gets the real cost; a failed call keeps the reserve.
+ */
+export const damageCall = pgTable(
+  "damage_call",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    day: date("day").notNull(),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 6 }).notNull(),
+    status: text("status", { enum: ["reserved", "done", "failed"] }).notNull().default("reserved"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("damage_call_day_idx").on(t.day), index("damage_call_user_idx").on(t.userId, t.day)],
+);
+
 export const NOTIFY_MODES = ["instant", "daily", "off"] as const;
 export type NotifyMode = (typeof NOTIFY_MODES)[number];
 

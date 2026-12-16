@@ -8,14 +8,14 @@ import { checkFile, putFile, signedPath } from "../storage";
 type OwnerType = (typeof DOCUMENT_OWNERS)[number];
 
 /** Checks type and size from the bytes, stores the file privately, and records it. */
-export async function storeUpload(tx: DbOrTx, actor: Actor, owner: { type: OwnerType; id: string }, file: File, allow: "any" | "image" = "any") {
+export async function storeUpload(tx: DbOrTx, actor: Actor, owner: { type: OwnerType; id: string }, file: File, allow: "any" | "image" = "any", clientVisible = false) {
   const bytes = Buffer.from(await file.arrayBuffer());
   const { contentType, ext } = checkFile(bytes, allow);
   const { storageKey, sha256 } = await putFile(bytes, contentType, ext);
   const fileName = (file.name || `file.${ext}`).replace(/[^\w.\- ()]/g, "_").slice(-120);
   const [row] = await tx
     .insert(document)
-    .values({ ownerType: owner.type, ownerId: owner.id, fileName, contentType, sizeBytes: bytes.length, sha256, storageKey, uploadedBy: actor.userId })
+    .values({ ownerType: owner.type, ownerId: owner.id, fileName, contentType, sizeBytes: bytes.length, sha256, storageKey, uploadedBy: actor.userId, clientVisible })
     .returning({ id: document.id });
   return { id: row!.id, sha256, bytes, contentType };
 }
@@ -31,5 +31,5 @@ export function filesFrom(data: FormData, field: string, max = 10): File[] {
 export async function documentsFor(type: OwnerType, ids: string[]) {
   if (ids.length === 0) return [];
   const rows = await db.select().from(document).where(and(eq(document.ownerType, type), inArray(document.ownerId, ids)));
-  return rows.map((d) => ({ id: d.id, ownerId: d.ownerId, fileName: d.fileName, contentType: d.contentType, sizeBytes: d.sizeBytes, url: signedPath(d.id) }));
+  return rows.map((d) => ({ id: d.id, ownerId: d.ownerId, fileName: d.fileName, contentType: d.contentType, sizeBytes: d.sizeBytes, clientVisible: d.clientVisible, url: signedPath(d.id) }));
 }

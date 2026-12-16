@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, lte } from "drizzle-orm";
 import { createHmac, randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
+import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
 import { z } from "zod";
 import { isAuctionHost } from "@/lib/auction-links";
@@ -21,11 +22,17 @@ export const MAX_ATTEMPTS = RETRY_MINUTES.length + 1;
 export function isPrivateAddress(ip: string): boolean {
   if (isIP(ip) === 4) {
     const [a, b] = ip.split(".").map(Number) as [number, number];
-    return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+    const c = Number(ip.split(".")[2]);
+    return (
+      a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) ||
+      (a === 192 && b === 0 && c === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+    );
   }
+  if (isIP(ip) !== 6) return true; // not an address at all
   const v = ip.toLowerCase();
-  if (v.startsWith("::ffff:")) return isPrivateAddress(v.slice(7));
-  return v === "::" || v === "::1" || v.startsWith("fc") || v.startsWith("fd") || v.startsWith("fe8") || v.startsWith("fe9") || v.startsWith("fea") || v.startsWith("feb");
+  if (v.startsWith("::ffff:")) return v.slice(7).includes(".") ? isPrivateAddress(v.slice(7)) : true;
+  // loopback, unique local, link-local, old site-local, and the ranges that wrap an IPv4 address (NAT64, 6to4)
+  return v === "::" || v === "::1" || /^f[cd]/.test(v) || /^fe[89a-f]/.test(v) || v.startsWith("64:ff9b:") || v.startsWith("2002:");
 }
 
 export function checkWebhookUrl(raw: string): URL {
@@ -98,16 +105,30 @@ async function post(url: string, body: string, sig: string, id: string): Promise
   try {
     const u = checkWebhookUrl(url);
     // the name must not point at a private address either
-    const addresses = await lookup(u.hostname, { all: true });
+    const host = u.hostname.replace(/^\[|\]$/g, "");
+    const addresses = isIP(host) ? [{ address: host, family: isIP(host) }] : await lookup(host, { all: true });
     if (addresses.length === 0 || addresses.some((a) => isPrivateAddress(a.address))) return { status: null, error: "address not allowed" };
-    const res = await fetch(u, {
-      method: "POST",
-      headers: { "content-type": "application/json", "user-agent": "AuctionDesk-Webhook/1", "x-auctiondesk-signature": sig, "x-auctiondesk-delivery": id },
-      body,
-      redirect: "manual", // a redirect could lead anywhere
-      signal: AbortSignal.timeout(10000),
+    // connect to the address that was just checked: the name is not resolved a second time
+    const pinned = addresses[0]!;
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = httpsRequest(
+        u,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body), "user-agent": "AuctionDesk-Webhook/1", "x-auctiondesk-signature": sig, "x-auctiondesk-delivery": id },
+          lookup: (_name, options, cb) => (options.all ? (cb as (e: null, a: { address: string; family: number }[]) => void)(null, [pinned]) : cb(null, pinned.address, pinned.family)),
+          timeout: 10000,
+        },
+        (res) => {
+          res.resume(); // the answer's body is not read or kept; a redirect is not followed
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on("timeout", () => req.destroy(new Error("timed out")));
+      req.on("error", reject);
+      req.end(body);
     });
-    return { status: res.status, error: res.status >= 200 && res.status < 300 ? null : `answered ${res.status}` };
+    return { status, error: status >= 200 && status < 300 ? null : `answered ${status}` };
   } catch (e) {
     return { status: null, error: e instanceof AppError ? "address not allowed" : e instanceof Error ? e.message.slice(0, 200) : "failed" };
   }

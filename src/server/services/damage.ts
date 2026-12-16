@@ -1,12 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createHash } from "node:crypto";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { D } from "@/lib/money";
 import { db } from "../db/client";
-import { damageReport } from "../db/schema";
+import { damageCall, damageReport } from "../db/schema";
 import { type Actor, policy } from "../policy";
 import { checkFile } from "../storage";
 import { uuid } from "./common";
@@ -98,8 +98,29 @@ export async function damageAvailable(): Promise<boolean> {
 }
 
 export async function spentToday(): Promise<string> {
-  const [r] = await db.select({ total: sql<string>`coalesce(sum(${damageReport.costUsd}), 0)::text` }).from(damageReport).where(eq(damageReport.day, today()));
+  const [r] = await db.select({ total: sql<string>`coalesce(sum(${damageCall.costUsd}), 0)::text` }).from(damageCall).where(eq(damageCall.day, today()));
   return r!.total;
+}
+
+/** Set aside for a call before it is made. The real cost replaces it afterwards; a failed call keeps it, since its real cost is unknown. */
+export const RESERVE_USD = "0.25";
+
+/**
+ * Takes a place under the daily cap. One transaction at a time (advisory lock), so calls sent at the same
+ * moment are counted one after another and cannot pass the cap together.
+ */
+async function reserveCall(actor: Actor): Promise<string> {
+  const s = await getSettings();
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('damage-cap'))`);
+    const day = today();
+    const [all] = await tx.select({ total: sql<string>`coalesce(sum(${damageCall.costUsd}), 0)::text` }).from(damageCall).where(eq(damageCall.day, day));
+    if (D(all!.total).gte(s.damageDailyCapUsd)) throw new AppError("damageCapReached");
+    const [mine] = await tx.select({ n: sql<number>`count(*)::int` }).from(damageCall).where(and(eq(damageCall.userId, actor.userId), eq(damageCall.day, day)));
+    if (mine!.n >= s.damagePerUserDaily) throw new AppError("damageUserLimit", { max: s.damagePerUserDaily });
+    const [row] = await tx.insert(damageCall).values({ userId: actor.userId, day, costUsd: RESERVE_USD }).returning({ id: damageCall.id });
+    return row!.id;
+  });
 }
 
 /**
@@ -125,14 +146,15 @@ export async function estimateDamage(actor: Actor, files: File[], note: string |
   const [hit] = await db.select({ id: damageReport.id }).from(damageReport).where(eq(damageReport.photosHash, photosHash));
   if (hit) return { id: hit.id, cached: true };
 
-  const cap = (await getSettings()).damageDailyCapUsd;
-  if (D(await spentToday()).gte(cap)) throw new AppError("damageCapReached");
+  const callId = await reserveCall(actor);
+  const failed = () => db.update(damageCall).set({ status: "failed" }).where(eq(damageCall.id, callId));
 
   const model = damageModel();
   let answer: Awaited<ReturnType<ModelCall>>;
   try {
     answer = await modelCall({ model, photos: photos.map((p) => ({ mediaType: p.mediaType, base64: p.bytes.toString("base64") })), note });
   } catch (e) {
+    await failed();
     if (e instanceof AppError) throw e;
     // typed SDK errors, most specific first
     if (e instanceof Anthropic.RateLimitError) throw new AppError("damageBusy");
@@ -145,11 +167,15 @@ export async function estimateDamage(actor: Actor, files: File[], note: string |
     throw new AppError("damageFailed");
   }
   const parsed = damageSchema.safeParse(answer.result);
-  if (!parsed.success) throw new AppError("damageFailed");
+  if (!parsed.success) {
+    await failed();
+    throw new AppError("damageFailed");
+  }
   const price = PRICES[model] ?? HIGHEST;
   const costUsd = D(answer.inputTokens).times(price.input).plus(D(answer.outputTokens).times(price.output)).div(1_000_000).toFixed(6);
 
   return db.transaction(async (tx) => {
+    await tx.update(damageCall).set({ status: "done", costUsd }).where(eq(damageCall.id, callId));
     const [row] = await tx
       .insert(damageReport)
       .values({ userId: actor.userId, lotId, photosHash, photoCount: photos.length, model, result: parsed.data, inputTokens: answer.inputTokens, outputTokens: answer.outputTokens, costUsd, day: today() })

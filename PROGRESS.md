@@ -106,6 +106,9 @@ Not exercised against the real outside services in this environment (no keys, an
 | 2026-12-16 | Partners: a new role "partner"; a partner invites its own clients up to a number, and sets their limits up to caps, all set by the owner. Automatic approval stays with the owner | 5.14. An empty cap blocks |
 | 2026-12-16 | Settings are read through the open transaction when there is one | Found by the ten-approvals-at-once test: a second connection per transaction can exhaust the pool |
 | 2026-12-16 | An invoice gets its number when it is created, and can never be deleted, only voided | The only way to have no gaps with editable drafts |
+| 2026-12-16 | Stage files are hidden from the client unless ticked at upload | Auction paperwork can show the buyer number. **Confirm**: files uploaded earlier are now staff-only |
+| 2026-12-16 | First deployment runs the background jobs inside the web service | One service is cheaper. Split into web and worker (`WORKER_INLINE=0`) when imports get heavy |
+| 2026-12-16 | pnpm pinned to 10.28.0; Next.js and others stay at the versions that were tested | Railway's newer pnpm refused packages less than a day old |
 | 2026-12-16 | Invoice lines come from the estimate frozen at the win (client prices, in USD). Customs lines in GEL are not put on our invoice; the accountant can add lines by hand | The client usually pays customs directly. **Confirm** |
 | 2026-12-16 | Moving a purchase past "won" marks it as paid to the auction | The stages are in order and "paid to auction" is the second one |
 | 2026-12-16 | Margin in reports = invoiced amount minus the car and the real costs in USD, only for purchases with real costs entered | Otherwise the number would be an estimate presented as fact |
@@ -133,6 +136,20 @@ Not exercised against the real outside services in this environment (no keys, an
 | 2026-12-16 | All staff roles may import and add lots; clients read lots without staff notes, seller and seller's minimum | Section 3 says "a staff member" uploads |
 | 2026-12-16 | Background jobs run inside the web process locally and in a separate worker on Railway (`WORKER_INLINE=0`) | Simple local setup, proper split in production |
 | 2026-12-16 | Roles are per office, except owner | A person can hold several roles (section 4) |
+
+## Phase 7: security review, backups, guides, going live
+
+| Done when | Proof |
+|---|---|
+| Independent security review, no open serious findings | `docs/SECURITY-REVIEW.md`: no critical or high; 3 medium and 11 low, all fixed with tests except L10, which needs a read-only backup role set on the server |
+| Backup can be restored | `pnpm backup:test`: 54 tables compared row for row, 0 differ; a wrong key and a damaged file are refused |
+| Password reset, data export and erase on request | `tests/integration/privacy.test.ts` |
+| Guides for each role in English and Georgian | `docs/guides/`, checked by `tests/unit/guides.test.ts`. **The Georgian has not been read by a native speaker** |
+| Known gaps written down | `docs/KNOWN-GAPS.md` |
+| Checks | 250 unit and integration tests, 40 browser tests, type check, lint, build, secrets scan |
+| Running on Railway | https://web-production-83c52afc.up.railway.app . Project `vga-gate`: one web service (background jobs run inside it), Postgres, a private file bucket. Release step `pnpm release` |
+
+Not exercised against the real thing: sending email (no SMTP set), Telegram, the damage estimate (no API key set), the NBG rate fetch on the server, a real Copart member file, and a file upload to the Railway bucket.
 
 ## How to run
 See the commands in `CLAUDE.md`. First time: `pnpm install`, copy `.env.example` to `.env` and fill it, `pnpm db:setup`, `pnpm db:migrate`, `pnpm owner:create you@example.com "Your Name"`, `pnpm dev`.

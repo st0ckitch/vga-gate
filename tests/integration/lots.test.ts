@@ -378,3 +378,31 @@ describe("big file helper", () => {
     expect(readFileSync(p1, "utf8")).toBe(readFileSync(p2, "utf8"));
   });
 });
+
+describe("uploads that are never imported", () => {
+  it("at most three wait per person, and anything older than a day is removed with its file", async () => {
+    const { existsSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { importBatch } = await import("@/server/db/schema");
+    const { and, eq } = await import("drizzle-orm");
+    const { MAX_PENDING_UPLOADS, pruneStaleUploads } = await import("@/server/services/imports");
+    const { makeOwner } = await import("../helpers");
+    const person = await makeOwner();
+    const ids: string[] = [];
+    for (let i = 0; i < MAX_PENDING_UPLOADS + 2; i++) {
+      const path = join(tmpdir(), `pending-${Date.now()}-${i}.csv`);
+      writeFileSync(path, `Lot number,VIN,Make\n${90000000 + i},,Pending ${Date.now()} ${i}\n`);
+      ids.push((await receiveUpload(person, "pending.csv", Readable.toWeb(createReadStream(path)) as ReadableStream<Uint8Array>)).id);
+    }
+    const waiting = await db.select().from(importBatch).where(and(eq(importBatch.uploadedBy, person.userId), eq(importBatch.status, "uploaded")));
+    expect(waiting.length).toBe(MAX_PENDING_UPLOADS);
+    expect(waiting.map((w) => w.id)).not.toContain(ids[0]); // the oldest made room
+    const kept = waiting[0]!;
+    expect(existsSync(kept.storedPath!)).toBe(true);
+    expect(await pruneStaleUploads(new Date(Date.now() + 23 * 3600000))).toBe(0);
+    expect(await pruneStaleUploads(new Date(Date.now() + 25 * 3600000))).toBeGreaterThanOrEqual(MAX_PENDING_UPLOADS);
+    expect(existsSync(kept.storedPath!)).toBe(false);
+    expect((await db.select().from(importBatch).where(eq(importBatch.uploadedBy, person.userId))).length).toBe(0);
+  });
+});

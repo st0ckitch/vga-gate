@@ -31,6 +31,10 @@ export async function runDaily() {
   await sendLicenceAlerts();
   const { deliverDaily } = await import("../services/alerts");
   await deliverDaily();
+  const { pruneStaleUploads } = await import("../services/imports");
+  await pruneStaleUploads();
+  const { pruneOutbox } = await import("../mail");
+  await pruneOutbox();
   const { dailyBackup } = await import("../backup");
   console.log(await dailyBackup().catch((e) => `backup FAILED: ${e instanceof Error ? e.message : e}`));
 }

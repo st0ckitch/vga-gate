@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { AUCTION_HOSTS, parseAuctionAddress } from "@/lib/auction-links";
 import { db } from "@/server/db/client";
-import { apiKey, clientProfile, damageReport, document, lot, notification, outbox, user, userLimit, webhookDelivery } from "@/server/db/schema";
+import { apiKey, clientProfile, damageCall, damageReport, document, lot, notification, outbox, user, userLimit, webhookDelivery } from "@/server/db/schema";
 import type { Actor } from "@/server/policy";
 import { loadActor } from "@/server/auth/session";
 import { openapi } from "@/server/openapi";
@@ -12,9 +12,9 @@ import { saveAccount, saveBidder, sendLicenceAlerts } from "@/server/services/ac
 import { createTelegramCode, defaultMode, deliverDaily, deliverInstant, getAlertModes, pollTelegram, setAlertModes } from "@/server/services/alerts";
 import { authenticateApiKey, createApiKey, RATE_PER_MINUTE, revokeApiKey } from "@/server/services/api-keys";
 import { approveBid, createBidRequest, recordPlaced, recordWon, submitBidRequest } from "@/server/services/bids";
-import { getClient } from "@/server/services/clients";
-import { damageAvailable, estimateDamage, getDamageReport, setModelCallForTests, spentToday } from "@/server/services/damage";
-import { acceptInvitation } from "@/server/services/invitations";
+import { getClient, listClients, updateClient } from "@/server/services/clients";
+import { damageAvailable, estimateDamage, getDamageReport, RESERVE_USD, setModelCallForTests, spentToday } from "@/server/services/damage";
+import { acceptInvitation, createInvitation, findOpenInvitation } from "@/server/services/invitations";
 import { setLimits } from "@/server/services/limits";
 import { saveManualLot } from "@/server/services/lots";
 import { notify } from "@/server/services/notifications";
@@ -117,6 +117,40 @@ describe("5.10 AI damage estimate", () => {
     await estimateDamage(client, [photo(JPG(11))], null, null); // 4.00 spent, over the cap of +3 only after this call
     await expect(estimateDamage(client, [photo(JPG(12))], null, null)).rejects.toMatchObject({ code: "damageCapReached" });
     expect(calls).toBe(2);
+    await setSetting(owner, "damageDailyCapUsd", "5");
+  });
+
+  it("calls sent at the same moment cannot pass the cap together; a failed call is counted; one person has a daily limit", async () => {
+    on();
+    let calls = 0;
+    setModelCallForTests(async () => {
+      calls++;
+      await new Promise((r) => setTimeout(r, 50));
+      return { result: RESULT, inputTokens: 10, outputTokens: 10 };
+    });
+    // room for exactly two reservations
+    await setSetting(owner, "damageDailyCapUsd", String(Number(await spentToday()) + 2 * Number(RESERVE_USD)));
+    const results = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => estimateDamage(otherClient, [photo(JPG(200 + i))], null, null)));
+    expect(results.filter((r) => r.status === "fulfilled").length).toBe(2);
+    expect(calls).toBe(2);
+    for (const r of results.filter((r) => r.status === "rejected")) expect((r as PromiseRejectedResult).reason).toMatchObject({ code: "damageCapReached" });
+
+    // a call that fails keeps its reserved cost
+    await setSetting(owner, "damageDailyCapUsd", "5000");
+    const before = Number(await spentToday());
+    setModelCallForTests(async () => ({ result: { nonsense: true }, inputTokens: 10, outputTokens: 10 }));
+    await expect(estimateDamage(otherClient, [photo(JPG(300))], null, null)).rejects.toMatchObject({ code: "damageFailed" });
+    expect(Number(await spentToday()) - before).toBeCloseTo(Number(RESERVE_USD), 6);
+    expect((await db.select().from(damageCall).where(and(eq(damageCall.userId, otherClient.userId), eq(damageCall.status, "failed")))).length).toBe(1);
+
+    // per-person daily limit
+    const used = (await db.select().from(damageCall).where(eq(damageCall.userId, otherClient.userId))).length;
+    await setSetting(owner, "damagePerUserDaily", String(used));
+    setModelCallForTests(async () => ({ result: RESULT, inputTokens: 10, outputTokens: 10 }));
+    await expect(estimateDamage(otherClient, [photo(JPG(301))], null, null)).rejects.toMatchObject({ code: "damageUserLimit" });
+    const fresh = await makeUser([{ role: "client", officeId }], "Fresh");
+    await expect(estimateDamage(fresh, [photo(JPG(302))], null, null)).resolves.toBeTruthy(); // someone else is not affected
+    await setSetting(owner, "damagePerUserDaily", "20");
     await setSetting(owner, "damageDailyCapUsd", "5");
   });
 
@@ -351,6 +385,9 @@ describe("5.12 webhooks", () => {
     }
     expect(checkWebhookUrl("https://crm.example.test/hooks/auction").hostname).toBe("crm.example.test");
     expect([isPrivateAddress("172.16.0.1"), isPrivateAddress("172.32.0.1"), isPrivateAddress("8.8.8.8"), isPrivateAddress("fd00::1"), isPrivateAddress("::ffff:10.0.0.1")]).toEqual([true, false, false, true, true]);
+    // ranges that wrap an IPv4 address or are reserved, and anything that is not an address
+    for (const ip of ["64:ff9b::a00:1", "2002:a00:1::", "fec0::1", "198.18.0.1", "192.0.0.8", "::ffff:a00:1", "not-an-address"]) expect(isPrivateAddress(ip), ip).toBe(true);
+    for (const ip of ["2606:4700::1111", "198.20.0.1", "192.0.2.1"]) expect(isPrivateAddress(ip), ip).toBe(false);
   });
 
   it("bid approved, bid won, purchase stage changed and invoice paid are queued, signed and retried", async () => {
@@ -500,6 +537,15 @@ describe("5.14 partner companies", () => {
     // a client that belongs to no partner is not the partner's either
     await expect(getClient(partnerA, client.userId)).rejects.toBeInstanceOf(NotFoundError);
     await expect(partnerClientLimits(partnerA, client.userId)).rejects.toBeInstanceOf(NotFoundError);
+    // a partner reads its client's record but cannot change it, and does not get a list of the office's clients
+    await expect(updateClient(partnerA, clientA, { company: "Changed by partner", phone: "" })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(listClients(partnerA)).rejects.toBeInstanceOf(ForbiddenError);
+    // a partner cannot cancel an invitation somebody else sent by inviting the same address
+    const email = `owner-invited-${Date.now()}@example.test`;
+    const byOwner = await createInvitation(owner, { email, name: "Owner's guest", roles: [{ role: "manager", officeId }] });
+    await expect(partnerInviteClient(partnerB, { email, name: "Taken over" })).rejects.toMatchObject({ code: "emailInUse" });
+    await expect(createInvitation(manager, { email, name: "Taken over", roles: [{ role: "client", officeId }] })).rejects.toMatchObject({ code: "emailInUse" });
+    expect(await findOpenInvitation(byOwner.token)).not.toBeNull();
     // ordinary people are not partners
     await expect(partnerHome(client)).rejects.toBeInstanceOf(NotFoundError);
     await expect(partnerHome(manager)).rejects.toBeInstanceOf(NotFoundError);
@@ -511,5 +557,12 @@ describe("5.14 partner companies", () => {
     await expect(partnerInviteClient(partnerA, { email: "x@example.test", name: "X" })).rejects.toBeInstanceOf(NotFoundError);
     const actor = (await loadActor(clientA))!;
     expect((await getClient(actor, clientA)).client.userId).toBe(clientA); // the client still has their own record
+    // with the feature off, or the partner made inactive, the person no longer acts for a partner at all
+    expect((await loadActor(partnerA.userId))!.partnerId).toBeNull();
+    await setSetting(owner, "partnersEnabled", true);
+    expect((await loadActor(partnerA.userId))!.partnerId).toBe(idA);
+    await savePartner(owner, idA, { name: "Partner A stopped " + Date.now(), officeId, maxClients: "2", maxBidPerLotCap: "5000", maxExposureCap: "20000", active: false });
+    expect((await loadActor(partnerA.userId))!.partnerId).toBeNull();
+    await setSetting(owner, "partnersEnabled", false);
   });
 });
