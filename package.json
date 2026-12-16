@@ -22,7 +22,8 @@
     "backup:test": "tsx scripts/backup-restore-test.ts",
     "bench:import": "tsx scripts/bench-import.ts",
     "secrets:scan": "tsx scripts/secrets-scan.ts",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "release": "tsx scripts/release.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",

@@ -1,6 +1,6 @@
 # Deploying to Railway
 
-Nothing was deployed while the app was written. These are the steps, in order.
+These are the steps, in order.
 
 ## Services
 
@@ -11,20 +11,15 @@ Nothing was deployed while the app was written. These are the steps, in order.
 | worker | `pnpm worker` | Same image and variables as web |
 | bucket | Railway bucket (S3 API) | Private. Never give it a public address |
 
-Release command for web: `pnpm db:migrate`.
+## Release step
 
-## Database roles (once)
+Pre-deploy command for web: `pnpm release`. It is safe to repeat and does three things:
 
-Connect as the Postgres superuser and run, with your own passwords:
+1. If `DATABASE_ADMIN_URL` is set (the Postgres superuser address), it creates the two database roles and the database named in `DATABASE_MIGRATE_URL`.
+2. It runs the migrations. They give `auction_app` normal access to every table except `action_log`, where it can only insert and read.
+3. If `OWNER_EMAIL` and `OWNER_PASSWORD` are set and no owner exists yet, it creates the first owner. Remove `OWNER_PASSWORD` afterwards.
 
-```sql
-create role auction_migrator login password '...';
-create role auction_app login password '...';
-alter database railway owner to auction_migrator;
-grant connect on database railway to auction_app;
-```
-
-`DATABASE_MIGRATE_URL` uses `auction_migrator`, `DATABASE_URL` uses `auction_app`. The migration step gives `auction_app` normal access to every table except `action_log`, where it can only insert and read.
+`DATABASE_MIGRATE_URL` uses the role `auction_migrator`, `DATABASE_URL` uses `auction_app`. The passwords in those two addresses are the ones the roles get.
 
 ## Variables
 
