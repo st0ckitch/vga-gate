@@ -186,9 +186,16 @@ export async function getInvoice(actor: Actor, id: string) {
   const proofs = await documentsFor("payment", payments.map((p) => p.id));
   const paid = sum(payments.map((p) => D(p.amount))).toFixed(2);
   const staff = isStaff(actor);
+  // what the client it is addressed to may see, field by field
+  const shared = {
+    id: inv.id, number: inv.number, year: inv.year, seq: inv.seq, clientId: inv.clientId, officeId: inv.officeId, purchaseId: inv.purchaseId, status: inv.status, language: inv.language, currency: inv.currency,
+    issueDate: inv.issueDate, dueDate: inv.dueDate, exchangeRate: inv.exchangeRate, exchangeRateDay: inv.exchangeRateDay, seller: inv.seller, buyer: inv.buyer, notes: inv.notes, total: inv.total,
+  };
   return {
-    ...inv,
-    // internal fields a client has no use for
+    ...shared,
+    voidReason: staff ? inv.voidReason : null,
+    sentAt: staff ? inv.sentAt : null,
+    voidedAt: staff ? inv.voidedAt : null,
     createdBy: staff ? inv.createdBy : null,
     voidedBy: staff ? inv.voidedBy : null,
     lines,

@@ -11,7 +11,8 @@ import { policy } from "@/server/policy";
 import { type ClientStaffView, getClient } from "@/server/services/clients";
 import { listPriceLists } from "@/server/services/cost-tables";
 import { assignPriceListAction } from "../../costs/actions";
-import { updateClientAction } from "../actions";
+import { isOwner } from "@/server/policy";
+import { eraseClientAction, updateClientAction } from "../actions";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
   const actor = await requireSession();
@@ -79,6 +80,30 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
             ) : (
               <p className="text-sm">{lists.find((l) => l.id === assigned)?.name ?? t("app.notSet")}</p>
             )}
+          </CardContent>
+        </Card>
+      ) : null}
+      {staff ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("clients.privacy")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm">
+            <p className="text-slate-600">{t("clients.privacyHelp")}</p>
+            <a className="text-brand underline" href={`/api/clients/${client.userId}/export`}>
+              {t("clients.export")}
+            </a>
+            {isOwner(actor) ? (
+              <ActionForm action={eraseClientAction} className="space-y-2 border-t border-slate-100 pt-3">
+                <input type="hidden" name="userId" value={client.userId} />
+                <Field label={t("clients.eraseConfirm")} htmlFor="confirm">
+                  <Input id="confirm" name="confirm" type="email" required autoComplete="off" />
+                </Field>
+                <SubmitButton variant="destructive" size="sm">
+                  {t("clients.erase")}
+                </SubmitButton>
+              </ActionForm>
+            ) : null}
           </CardContent>
         </Card>
       ) : null}

@@ -35,11 +35,12 @@ export async function createInvitation(actor: Actor, input: unknown, now = new D
   const id = await db.transaction(async (tx) => {
     const [existing] = await tx.select({ id: user.id }).from(user).where(eq(user.email, v.email));
     if (existing) throw new AppError("emailInUse");
-    // an earlier invitation that is still open stops working
-    await tx
-      .update(invitation)
-      .set({ revokedAt: now })
-      .where(and(eq(invitation.email, v.email), isNull(invitation.acceptedAt), isNull(invitation.revokedAt)));
+    // an earlier open invitation stops working, but only if this person could have sent it themselves
+    const earlier = await tx.select().from(invitation).where(and(eq(invitation.email, v.email), isNull(invitation.acceptedAt), isNull(invitation.revokedAt)));
+    for (const e of earlier) {
+      if (e.expiresAt.getTime() > now.getTime() && (e.partnerId || !policy.grantRoles(actor, e.roles))) throw new AppError("emailInUse");
+      await tx.update(invitation).set({ revokedAt: now }).where(eq(invitation.id, e.id));
+    }
     const [row] = await tx
       .insert(invitation)
       .values({ email: v.email, name: v.name, roles: v.roles, tokenHash: sha256Hex(token), expiresAt, invitedBy: actor.userId, createdAt: now })
@@ -75,6 +76,8 @@ const acceptInput = z.object({ token: z.string(), password: z.string().min(10).m
 
 export async function acceptInvitation(input: unknown, now = new Date()) {
   const v = parse(acceptInput, input);
+  // look the token up first: hashing a password is costly, and this action is open to anyone
+  if (!(await findOpenInvitation(v.token, now))) throw new AppError("invitationInvalid");
   const ctx = await auth.$context;
   const hash = await ctx.password.hash(v.password);
   return db.transaction(async (tx) => {

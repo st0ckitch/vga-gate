@@ -5,7 +5,8 @@
 export const AUCTION_HOSTS = ["copart.com", "iaai.com", "iaai.ca", "manheim.com"] as const;
 
 export function isAuctionHost(hostname: string): boolean {
-  const h = hostname.toLowerCase();
+  // a fully qualified name may end with a dot ("example.com."): it is the same host
+  const h = hostname.toLowerCase().replace(/\.+$/, "");
   return AUCTION_HOSTS.some((d) => h === d || h.endsWith("." + d));
 }
 

@@ -141,7 +141,12 @@ export async function partnerInviteClient(actor: Actor, input: unknown) {
     if (have!.n + open!.n >= p.maxClients) throw new AppError("partnerClientLimit", { max: p.maxClients });
     const [exists] = await tx.select({ id: user.id }).from(user).where(eq(user.email, v.email));
     if (exists) throw new AppError("emailInUse");
-    await tx.update(invitation).set({ revokedAt: now }).where(and(eq(invitation.email, v.email), isNull(invitation.acceptedAt), isNull(invitation.revokedAt)));
+    // a partner may replace only its own earlier invitation, never somebody else's
+    const earlier = await tx.select().from(invitation).where(and(eq(invitation.email, v.email), isNull(invitation.acceptedAt), isNull(invitation.revokedAt)));
+    for (const e of earlier) {
+      if (e.expiresAt.getTime() > now.getTime() && e.partnerId !== p.id) throw new AppError("emailInUse");
+      await tx.update(invitation).set({ revokedAt: now }).where(eq(invitation.id, e.id));
+    }
     const [row] = await tx
       .insert(invitation)
       .values({ email: v.email, name: v.name, roles: [{ role: "client", officeId: p.officeId }], partnerId: p.id, tokenHash: sha256Hex(token), expiresAt: new Date(now.getTime() + INVITATION_HOURS * 3600000), invitedBy: actor.userId })

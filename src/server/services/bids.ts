@@ -592,7 +592,7 @@ export async function getBid(actor: Actor, id: string) {
   const view = {
     id: bid.id, status: bid.status, maxAmount: bid.maxAmount, currency: bid.currency, bidType: bid.bidType, note: bid.note, parentId: bid.parentId,
     placedAmount: bid.placedAmount, finalPrice: bid.finalPrice, overLimit: bid.overLimit, rejectReason: bid.rejectReason, createdAt: bid.createdAt,
-    requesterId: bid.requesterId, requesterName: requester?.name ?? "", clientId: bid.clientId, officeId: bid.officeId, autoApproved: bid.autoApproved,
+    requesterId: bid.requesterId, requesterName: staff || bid.requesterId === actor.userId ? (requester?.name ?? "") : "", clientId: bid.clientId, officeId: bid.officeId, autoApproved: bid.autoApproved,
     lot: { id: l!.id, lotNumber: l!.lotNumber, auction: l!.auction, year: l!.year, make: l!.make, model: l!.model, saleAt: l!.saleAt, state: l!.state, titleType: l!.titleType, titleState: l!.titleState, link: l!.link },
     events: events.map((e) => ({ at: e.at, actorName: staff ? e.actorName : null, fromStatus: e.fromStatus, toStatus: e.toStatus, note: staff || e.toStatus === "rejected" ? e.note : null })),
   };
@@ -644,6 +644,7 @@ export async function lotBidQueue(actor: Actor, lotId: string) {
     .orderBy(asc(bidRequest.createdAt));
   const live = rows.some((r) => LIVE.includes(r.status));
   // a person sees their own requests in full, and for others only that a place in the queue is taken
-  const visible = rows.map((r, i) => (policy.viewBid(actor, r) ? { id: r.id, status: r.status, maxAmount: r.maxAmount, requesterName: r.requesterName, position: i + 1, own: true as const } : { id: null, status: r.status, maxAmount: null, requesterName: null, position: i + 1, own: false as const }));
+  const staffView = policy.seeBidStaffFields(actor);
+  const visible = rows.map((r, i) => (policy.viewBid(actor, r) ? { id: r.id, status: r.status, maxAmount: r.maxAmount, requesterName: staffView || r.requesterId === actor.userId ? r.requesterName : "", position: i + 1, own: true as const } : { id: null, status: r.status, maxAmount: null, requesterName: null, position: i + 1, own: false as const }));
   return { live, queue: visible };
 }

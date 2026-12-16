@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { diff, logAction } from "../audit/log";
 import { db } from "../db/client";
-import { clientProfile, office, user } from "../db/schema";
+import { clientProfile, office, STAFF_ROLES, user } from "../db/schema";
 import { type Actor, isOwner, isStaff, policy } from "../policy";
 import { emptyToNull, parse, uuid } from "./common";
 
@@ -64,7 +64,7 @@ export async function getClient(actor: Actor, id: string): Promise<{ staff: bool
 
 export async function listClients(actor: Actor): Promise<ClientView[]> {
   if (!isStaff(actor)) throw new ForbiddenError();
-  const offices = isOwner(actor) ? null : [...new Set(actor.roles.map((r) => r.officeId).filter((o): o is string => !!o))];
+  const offices = isOwner(actor) ? null : [...new Set(actor.roles.filter((r) => STAFF_ROLES.includes(r.role)).map((r) => r.officeId).filter((o): o is string => !!o))];
   if (offices !== null && offices.length === 0) return [];
   return db
     .select({
@@ -91,6 +91,8 @@ export async function updateClient(actor: Actor, id: string, input: unknown) {
   const row = await load(id);
   if (!row || !policy.viewClient(actor, row)) throw new NotFoundError();
   const asStaff = policy.seeClientStaffFields(actor, row) && actor.userId !== row.userId;
+  // a partner may read its client's record, not change it
+  if (!asStaff && actor.userId !== row.userId) throw new ForbiddenError();
   const v = asStaff ? parse(staffInput, input) : parse(ownInput, input);
   await db.transaction(async (tx) => {
     await tx.update(clientProfile).set(v).where(eq(clientProfile.userId, id));

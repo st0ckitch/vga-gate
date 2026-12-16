@@ -1,5 +1,5 @@
 import ExcelJS from "exceljs";
-import { AppError, NotFoundError } from "@/lib/errors";
+import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { db } from "../db/client";
 import { priceListVersion } from "../db/schema";
 import { eq } from "drizzle-orm";
@@ -56,6 +56,7 @@ function rows(wb: ExcelJS.Workbook, name: string, width: number): string[][] {
   const ws = wb.getWorksheet(name);
   if (!ws) throw new AppError("sheetMissing", { sheet: name });
   const out: string[][] = [];
+  if (ws.rowCount > 25000) throw new AppError("notExcel");
   ws.eachRow((row, n) => {
     if (n === 1) return;
     const r = Array.from({ length: width }, (_, i) => cell(row.getCell(i + 1).value));
@@ -88,6 +89,8 @@ export async function readPriceListWorkbook(data: ArrayBuffer): Promise<VersionI
 }
 
 export async function importPriceListWorkbook(actor: Actor, priceListId: string, data: ArrayBuffer, startsOnOverride: string | null) {
+  // before the file is even opened: parsing a workbook is expensive, and only the owner may import one
+  if (!policy.manageCostTables(actor)) throw new ForbiddenError();
   const parsed = await readPriceListWorkbook(data);
   return createPriceListVersion(actor, priceListId, { ...parsed, startsOn: startsOnOverride || parsed.startsOn });
 }

@@ -304,13 +304,15 @@ describe("one lot, one live bid", () => {
 
   it("to raise a bid, a new request is linked to the old one and replaces it when approved", async () => {
     const lotId = await makeLot();
+    const before = (await db.transaction((tx) => usageOf(tx, client.userId))).exposure;
     const first = await request(client, lotId, "1000");
     await approve(manager, first);
     await expect(createBidRequest(client, { lotId, maxAmount: "900", bidType: "pre_bid", parentId: first })).rejects.toMatchObject({ code: "raiseMustBeHigher" });
     const raise = await request(client, lotId, "1800", { parentId: first });
     await approve(manager, raise);
     expect([await status(first), await status(raise)]).toEqual(["cancelled", "approved"]);
-    expect((await db.transaction((tx) => usageOf(tx, client.userId))).exposure).not.toBe("2800");
+    // the raise replaces the first request: exposure grows by 1,800, not by 1,000 + 1,800
+    expect(Number((await db.transaction((tx) => usageOf(tx, client.userId))).exposure) - Number(before)).toBe(1800);
     await cancelBid(client, raise);
   });
 });

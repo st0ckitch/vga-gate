@@ -275,7 +275,7 @@ export async function getQuote(actor: Actor, id: string): Promise<QuoteView> {
     clientId: q.clientId,
     bid: q.bid,
     createdAt: q.createdAt,
-    createdByName: row.createdByName,
+    createdByName: staff || q.createdBy === actor.userId ? row.createdByName : "",
     currency: String(q.inputs.currency ?? "USD"),
     lines: q.lines.map((l) => {
       const base: LineView = { key: l.key, label: l.label, amount: l.amount, currency: l.currency, source: l.source, detail: l.detail };
@@ -286,7 +286,8 @@ export async function getQuote(actor: Actor, id: string): Promise<QuoteView> {
     warnings: q.warnings,
     exchangeRate: q.exchangeRate,
     exchangeRateDay: q.exchangeRateDay,
-    inputs: q.inputs,
+    // a client gets the facts about the car and the result, not which price list, fee tier or payment method was used
+    inputs: staff ? q.inputs : Object.fromEntries(Object.entries(q.inputs).filter(([k]) => ["bid", "auction", "state", "fuel", "engineCc", "steering", "year", "saleDate", "destination", "deliveryDays", "arrivalDate", "clearanceYear", "currency"].includes(k))),
   };
   if (staff) {
     view.totalCost = q.totalCost;

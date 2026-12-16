@@ -64,7 +64,12 @@ export async function readFileBytes(storageKey: string): Promise<Buffer> {
   return Buffer.from(await res.Body!.transformToByteArray());
 }
 
-const sign = (id: string, exp: number) => createHmac("sha256", process.env.BETTER_AUTH_SECRET ?? "").update(`${id}.${exp}`).digest("base64url");
+function signingKey(): string {
+  const k = process.env.BETTER_AUTH_SECRET;
+  if (!k || k.length < 16) throw new Error("BETTER_AUTH_SECRET is not set");
+  return "files:" + k;
+}
+const sign = (id: string, exp: number) => createHmac("sha256", signingKey()).update(`${id}.${exp}`).digest("base64url");
 
 /** A link to /api/files/<id> that stops working after 10 minutes. */
 export function signedPath(documentId: string, now = Date.now()): string {

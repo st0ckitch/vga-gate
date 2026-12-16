@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 pnpm -s typecheck
 pnpm -s lint
-pnpm -s test 2>&1 | grep -E 'Test Files|Tests |×|FAIL|Error' | cut -c1-240 | head -30
+if ! pnpm -s test > /tmp/ship-test.log 2>&1; then grep -E 'Test Files|Tests |×|FAIL|Error' /tmp/ship-test.log | cut -c1-240 | head -30; echo 'TESTS FAILED: nothing committed'; exit 1; fi
+grep -E 'Test Files|Tests ' /tmp/ship-test.log
 pnpm -s secrets:scan
 git add -A
 git commit -q -m "$1"

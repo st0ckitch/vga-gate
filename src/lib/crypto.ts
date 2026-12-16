@@ -19,7 +19,7 @@ export function encryptSecret(plain: string): string {
 export function decryptSecret(enc: string): string {
   const [v, iv, tag, data] = enc.split(".");
   if (v !== "v1" || !iv || !tag || data === undefined) throw new Error("Unknown ciphertext format");
-  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64url"));
+  const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64url"), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
 }

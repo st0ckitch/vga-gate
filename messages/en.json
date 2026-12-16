@@ -130,7 +130,8 @@
     "partnerAlready": "This person already acts for another partner.",
     "partnerCapNotSet": "The owner has not set this cap for your company yet.",
     "partnerClientLimit": "Your company can have at most {max} clients.",
-    "partnerCapExceeded": "{field} is above the cap of {cap} set by the owner."
+    "partnerCapExceeded": "{field} is above the cap of {cap} set by the owner.",
+    "confirmMismatch": "The email address does not match."
   },
   "auth": {
     "signIn": "Sign in",
@@ -158,7 +159,14 @@
     "inviteHint": "Choose a password for {email}.",
     "inviteInvalid": "This invitation link is not valid any more. Links work for 48 hours and only once. Ask the person who invited you for a new one.",
     "createAccount": "Create account",
-    "accountCreated": "Your account is ready. Sign in to continue."
+    "accountCreated": "Your account is ready. Sign in to continue.",
+    "forgot": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotSend": "Send me a link",
+    "forgotSent": "If this address has an account, a link to choose a new password has been sent to it. The link works for one hour.",
+    "resetTitle": "Choose a new password",
+    "resetSave": "Save the new password",
+    "resetInvalid": "This link is not valid any more. Ask for a new one."
   },
   "dashboard": {
     "hello": "Hello, {name}",
@@ -241,7 +249,13 @@
     "staffNotes": "Staff notes",
     "staffNotesHint": "The client never sees these.",
     "empty": "No clients yet.",
-    "profile": "Client details"
+    "profile": "Client details",
+    "privacy": "Personal data",
+    "privacyHelp": "On the client's request. Export gives everything held about them. Erasing removes the name, email, company, phone and notes, ends their access, and keeps the purchases, invoices and log entries the law requires, without the personal details.",
+    "export": "Export this client's data",
+    "erase": "Erase personal data",
+    "eraseConfirm": "Type the client's email address to confirm",
+    "erased": "Personal data erased."
   },
   "accounts": {
     "title": "Auction accounts",
