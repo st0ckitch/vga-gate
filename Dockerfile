@@ -19,7 +19,7 @@ COPY . .
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
 # The build only loads the code: it never connects. These placeholders are replaced by the real variables at run time.
 RUN DATABASE_URL=postgres://build:build@127.0.0.1:5432/build BETTER_AUTH_SECRET=build-step-placeholder-build-step-placeholder BETTER_AUTH_URL=http://localhost:3000 pnpm build
-RUN mkdir -p var .next/cache && chown -R node:node var .next/cache && chmod -R a+rX /opt/corepack
+RUN mkdir -p var .next/cache && chown -R node:node var .next && chmod -R a+rX /opt/corepack
 
 USER node
 EXPOSE 3000
