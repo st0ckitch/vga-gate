@@ -42,7 +42,7 @@ Checked against the npm registry on 16 December 2026.
 | Node.js | 22 LTS | |
 | Next.js (App Router) | 16.5 | |
 | React | 19.3 | |
-| TypeScript | 7.0 | If a tool in the chain does not support 7 yet, pin 5.9 and record it in `PROGRESS.md` |
+| TypeScript | 6.0 | Pinned to 6.0 in Phase 1: the linter (typescript-eslint) does not support 7.0 yet |
 | Postgres | 16 | |
 | Drizzle ORM / Kit | 0.45 / 0.31 | SQL migrations checked into `drizzle/` |
 | Zod | 4.6 | |

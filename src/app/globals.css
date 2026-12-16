@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans", "Noto Sans Georgian", ui-sans-serif, system-ui, sans-serif;
+  --color-brand: #1d4ed8;
+  --color-brand-dark: #1e3a8a;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
