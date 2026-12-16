@@ -56,6 +56,15 @@ Built: 5.6 and section 6 (the whole state table), 7.4 exposure, 7.6 payment dead
 | Expired bids and overdue accounts behave as described | done | integration "expiry (system)" and "overdue account" |
 | The tests in 7.4 and 7.6 pass | done | `tests/integration/bids.test.ts` (4,000 passes, 4,001 blocked by 1, two at once), `tests/unit/deadline.test.ts` (23 December 2026 + 3 = 29 December 2026) |
 
+### Phase 5: money (branch `phase-5`)
+Built: 5.7 purchases and delivery, 5.8 invoices, 5.9 reports, private file storage with 10-minute links.
+
+| Item | State | Proof |
+|---|---|---|
+| A won bid becomes a purchase, an invoice and a report line without retyping | done | integration test of that name; browser test `05-money.spec.ts` |
+| The Georgian PDF prints correctly | done | PDF text extracted and checked, all four fonts embedded (Noto Sans and Noto Sans Georgian, regular and bold), page rendered to a picture and looked at |
+| Invoice numbers have no gaps after a failed save and after a void | done | integration "invoice numbers" (failed saves, a void, ten at the same moment); browser test shows 0001 sent, 0002 void, 0003 draft |
+
 ## Open
 - Owner approval of `PLAN.md` and of Phase 1.
 - Section 13 answers: all nine are recorded as "later" (see `PLAN.md`, section 1).
@@ -80,6 +89,13 @@ Built: 5.6 and section 6 (the whole state table), 7.4 exposure, 7.6 payment dead
 | 2026-12-16 | An authorised bidder must hold the bidder role, and "confirmed" needs the auction's approval date | Keeps the list honest |
 | 2026-12-16 | An account with no payment deadline is shown as blocked for approvals | Rule 6: a missing value is never guessed |
 | 2026-12-16 | "Unpaid purchases" limit counts the new bid as one more possible purchase | So a limit of 2 stops the third. **Confirm in Phase 4** |
+| 2026-12-16 | An invoice gets its number when it is created, and can never be deleted, only voided | The only way to have no gaps with editable drafts |
+| 2026-12-16 | Invoice lines come from the estimate frozen at the win (client prices, in USD). Customs lines in GEL are not put on our invoice; the accountant can add lines by hand | The client usually pays customs directly. **Confirm** |
+| 2026-12-16 | Moving a purchase past "won" marks it as paid to the auction | The stages are in order and "paid to auction" is the second one |
+| 2026-12-16 | Margin in reports = invoiced amount minus the car and the real costs in USD, only for purchases with real costs entered | Otherwise the number would be an estimate presented as fact |
+| 2026-12-16 | PDFs embed Noto Sans (Latin, digits) and Noto Sans Georgian together | Noto Sans Georgian has no Latin letters or digits |
+| 2026-12-16 | Accountants and the owner write invoices; managers read them; a client sees only sent invoices | Section 4 |
+| 2026-12-16 | Files: PDF, JPG, PNG, WebP up to 15 MB, recognised by content. Stored privately (S3 when `S3_BUCKET` is set, a folder otherwise). Links last 10 minutes and need a signed-in person | Section 10 |
 | 2026-12-16 | A blocked request stays a draft. A manager of the office (or the owner) can send it with a written reason, and can also override at approval | Section 6: "all limits pass" to become requested, and "a manager can override a limit with a written reason" |
 | 2026-12-16 | A raise, once approved, cancels the request it is linked to (if that one is approved or placed) | Keeps "one lot, one live bid" true while raising |
 | 2026-12-16 | A title marked "no" in the directory blocks approval for everyone; "ask" or unknown needs the manager's tick | The owner can change the directory. **Confirm** |

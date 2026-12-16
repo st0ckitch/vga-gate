@@ -154,7 +154,7 @@ export async function createPriceList(actor: Actor, name: unknown) {
 export async function listPriceLists(actor: Actor) {
   staff(actor);
   return db
-    .select({ id: priceList.id, name: priceList.name, currency: priceList.currency, versions: sql<number>`(select count(*)::int from price_list_version v where v.price_list_id = ${priceList.id})`, latest: sql<string | null>`(select max(starts_on)::text from price_list_version v where v.price_list_id = ${priceList.id})` })
+    .select({ id: priceList.id, name: priceList.name, currency: priceList.currency, versions: sql<number>`(select count(*)::int from price_list_version v where v.price_list_id = "price_list"."id")`, latest: sql<string | null>`(select max(starts_on)::text from price_list_version v where v.price_list_id = "price_list"."id")` })
     .from(priceList)
     .orderBy(asc(priceList.name));
 }

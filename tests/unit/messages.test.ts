@@ -17,7 +17,7 @@ describe("translations", () => {
   it("Georgian texts are written in Georgian letters", () => {
     // abbreviations such as VIN stay as they are in both languages
     const isAbbreviation = (k: string) => /^[A-Z0-9 .%³-]+$/.test(get(en, k));
-    const latinOnly = keys(ka).filter((k) => !/[\u10A0-\u10FF]/.test(get(ka, k)) && k !== "app.name" && k !== "auctions.manheim" && !isAbbreviation(k));
+    const latinOnly = keys(ka).filter((k) => !/[\u10A0-\u10FF]/.test(get(ka, k)) && k !== "app.name" && !["auctions.manheim", "invoices.excel"].includes(k) && !isAbbreviation(k));
     expect(latinOnly).toEqual([]);
   });
 });

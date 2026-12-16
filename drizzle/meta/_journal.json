@@ -50,6 +50,13 @@
       "when": 1797409076741,
       "tag": "0006_last_phantom_reporter",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797410120076,
+      "tag": "0007_wandering_goblin_queen",
+      "breakpoints": true
     }
   ]
 }

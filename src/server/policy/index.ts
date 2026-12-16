@@ -117,6 +117,19 @@ export const policy = {
   managePurchase: (a: Actor, p: { officeId: string | null }) =>
     isOwner(a) || (p.officeId !== null && a.roles.some((r) => (r.role === "accountant" || r.role === "manager") && r.officeId === p.officeId)),
 
+  // ---- invoices and reports ----
+  seeInvoices: (a: Actor) => a.roles.length > 0,
+  /** accountants of the office and the owner write invoices and record payments */
+  manageInvoices: (a: Actor, i: { officeId: string | null }) => isOwner(a) || (i.officeId !== null && officesWith(a, "accountant").includes(i.officeId)),
+  canInvoice: (a: Actor) => isOwner(a) || hasRole(a, "accountant"),
+  /** staff of the office read every invoice. A client reads their own once it is sent, never a draft */
+  viewInvoice(a: Actor, i: { clientId: string; officeId: string | null; status: string }): boolean {
+    if (isOwner(a)) return true;
+    if (i.officeId !== null && a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === i.officeId)) return true;
+    return a.userId === i.clientId && i.status !== "draft";
+  },
+  seeReports: (a: Actor) => isOwner(a) || hasRole(a, "manager") || hasRole(a, "accountant"),
+
   // ---- action log ----
   viewLogRow: (a: Actor, row: { officeId: string | null }) =>
     isOwner(a) || (row.officeId !== null && officesWith(a, "manager").includes(row.officeId)),

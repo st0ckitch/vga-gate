@@ -455,6 +455,14 @@ export async function recordLost(actor: Actor, id: string) {
 
 /** placed or awaiting seller -> won. The final price is required. Creates the purchase with its payment deadline. */
 export async function recordWon(actor: Actor, id: string, finalPrice: unknown): Promise<string> {
+  const purchaseId = await recordWonTx(actor, id, finalPrice);
+  // the estimate the purchase is later compared with; a missing price list must never undo the win
+  const { attachEstimate } = await import("./purchases");
+  await attachEstimate(purchaseId).catch((e) => console.error("estimate:", e instanceof Error ? e.message : e));
+  return purchaseId;
+}
+
+async function recordWonTx(actor: Actor, id: string, finalPrice: unknown): Promise<string> {
   const v = parse(amount, finalPrice);
   return db.transaction(async (tx) => {
     const bid = await loadForResult(tx, actor, id, ["placed", "awaiting_seller"]);

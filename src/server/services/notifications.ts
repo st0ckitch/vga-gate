@@ -17,6 +17,8 @@ export const NOTIFICATION_TYPES = [
   "paymentOverdue",
   "licenceExpiring",
   "invoiceSent",
+  "purchaseStage",
+  "invoicePaid",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

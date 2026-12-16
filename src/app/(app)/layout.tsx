@@ -15,6 +15,8 @@ function menu(a: Actor) {
     { href: "/bids/approvals", key: "approvals", show: policy.seeApprovals(a) },
     { href: "/bids", key: "bids", show: policy.requestBid(a) },
     { href: "/purchases", key: "purchases", show: policy.seePurchases(a) },
+    { href: "/invoices", key: "invoices", show: policy.seeInvoices(a) },
+    { href: "/reports", key: "reports", show: policy.seeReports(a) },
     { href: "/calculator", key: "calculator", show: policy.useCalculator(a) },
     { href: "/imports", key: "imports", show: policy.importLots(a) },
     { href: "/costs", key: "costs", show: policy.seeCostTables(a) },
