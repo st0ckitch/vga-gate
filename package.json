@@ -70,5 +70,6 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@10.28.0"
 }

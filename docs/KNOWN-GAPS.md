@@ -53,3 +53,7 @@ All nine items of section 13 are still "later". The app does not guess any of th
 ## Things that are deliberately absent
 
 These are rules 1 to 4 of `TASK.md`, not gaps: no scraping, no proxy or CAPTCHA handling, no automatic bidding, no auction logins, and `licensed_feed` is a disabled stub with no network code.
+
+## Dependencies
+
+- The build uses pnpm 10.28.0 (pinned in `package.json`) with the committed lockfile. Some packages in that lockfile were less than a day old when it was made. At the next dependency update, add `minimumReleaseAge: 1440` to `pnpm-workspace.yaml` so that a version is only installed once it has been public for a day.
