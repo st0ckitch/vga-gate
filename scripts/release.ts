@@ -2,7 +2,7 @@
  * Release step on the server, run before each deploy: pnpm release
  *   1. if DATABASE_ADMIN_URL is set: makes sure the two database roles and the database exist
  *   2. runs the migrations
- *   3. if OWNER_EMAIL and OWNER_PASSWORD are set and there is no owner yet: creates the first owner
+ *   3. if OWNER_EMAIL and OWNER_PASSWORD are set and that address has no account yet: creates an owner with it
  * Every step is safe to repeat.
  */
 import { execFileSync } from "node:child_process";

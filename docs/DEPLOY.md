@@ -17,7 +17,7 @@ Pre-deploy command for web: `pnpm release`. It is safe to repeat and does three 
 
 1. If `DATABASE_ADMIN_URL` is set (the Postgres superuser address), it creates the two database roles and the database named in `DATABASE_MIGRATE_URL`.
 2. It runs the migrations. They give `auction_app` normal access to every table except `action_log`, where it can only insert and read.
-3. If `OWNER_EMAIL` and `OWNER_PASSWORD` are set and no owner exists yet, it creates the first owner. Remove `OWNER_PASSWORD` afterwards.
+3. If `OWNER_EMAIL` and `OWNER_PASSWORD` are set and that address has no account yet, it creates an owner with it. Remove `OWNER_PASSWORD` afterwards.
 
 `DATABASE_MIGRATE_URL` uses the role `auction_migrator`, `DATABASE_URL` uses `auction_app`. The passwords in those two addresses are the ones the roles get.
 
