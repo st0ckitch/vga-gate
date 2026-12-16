@@ -11,11 +11,11 @@ test.describe.configure({ mode: "serial" });
 
 /** The menu each role must see. Anything not listed here must answer "not found" (checked below). */
 const MENU = {
-  owner: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"],
-  manager: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
-  bidder: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
-  accountant: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
-  client: ["Home", "Lots", "Watchlist", "Calculator", "Alerts", "My details", "My profile"],
+  owner: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"],
+  manager: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
+  bidder: ["Home", "Lots", "Watchlist", "Bids to place", "Bid requests", "Purchases", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  accountant: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  client: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Calculator", "Alerts", "My details", "My profile"],
 };
 
 async function invite(page: Page, name: string, email: string, role: string) {

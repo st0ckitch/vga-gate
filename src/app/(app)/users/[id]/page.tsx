@@ -14,6 +14,8 @@ import { AUCTIONS, BID_TYPES } from "@/server/db/schema";
 import { isOwner, officeScope, policy } from "@/server/policy";
 import { getLimits } from "@/server/services/limits";
 import { getUser, listOffices } from "@/server/services/users";
+import { listAccounts, listBidderCandidates } from "@/server/services/accounts";
+import { Select } from "@/components/ui/form";
 import { endSessionsAction, setLimitsAction, setRolesAction, setStatusAction } from "../actions";
 
 export default async function UserPage({ params }: { params: Promise<{ id: string }> }) {
@@ -29,6 +31,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const limits = await getLimits(actor, id);
   const canRoles = policy.editUserRoles(actor, u.target);
   const canLimits = policy.editLimits(actor);
+  const [accounts, bidders] = canLimits ? await Promise.all([listAccounts(actor), listBidderCandidates(actor)]) : [[], []];
   const scope = officeScope(actor, "manager");
   const targetIsOwner = u.roles.some((r) => r.role === "owner");
   // show the offices the actor works with, plus any the person already has a role in
@@ -114,6 +117,30 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
               <Field label={t("users.allowedStates")} hint={t("users.allowedStatesHint")} htmlFor="allowedStates">
                 <Input id="allowedStates" name="allowedStates" defaultValue={limits.allowedStates?.join(", ") ?? ""} placeholder={t("app.notSet")} />
               </Field>
+              {canLimits ? (
+                <>
+                  <Field label={t("users.defaultAccount")} htmlFor="defaultAccountId">
+                    <Select id="defaultAccountId" name="defaultAccountId" defaultValue={limits.defaultAccountId ?? ""}>
+                      <option value="">{t("app.notSet")}</option>
+                      {accounts.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.label}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                  <Field label={t("users.defaultBidder")} htmlFor="defaultBidderId">
+                    <Select id="defaultBidderId" name="defaultBidderId" defaultValue={limits.defaultBidderId ?? ""}>
+                      <option value="">{t("app.notSet")}</option>
+                      {bidders.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                </>
+              ) : null}
               <div className="space-y-3">
                 <div>
                   <p className="mb-1 text-sm font-medium text-slate-700">{t("users.allowedAuctions")}</p>

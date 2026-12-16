@@ -28,6 +28,8 @@ export const limitInput = z.object({
   bidTypes: list(z.enum(BID_TYPES)),
   autoApproveAmount: z.preprocess((v) => (v === "" || v == null ? "0" : v), z.string().regex(/^\d{1,12}(\.\d{1,4})?$/)),
   validUntil: z.preprocess(emptyToNull, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()),
+  defaultAccountId: z.preprocess(emptyToNull, z.string().uuid().nullable()).default(null),
+  defaultBidderId: z.preprocess(emptyToNull, z.string().uuid().nullable()).default(null),
 });
 export type LimitValues = z.infer<typeof limitInput>;
 
@@ -41,6 +43,8 @@ export const EMPTY_LIMITS: LimitValues = {
   bidTypes: null,
   autoApproveAmount: "0",
   validUntil: null,
+  defaultAccountId: null,
+  defaultBidderId: null,
 };
 
 const norm = (v: string | null) => (v === null ? null : new Decimal(v).toFixed(4));
@@ -57,6 +61,8 @@ function fromRow(r: typeof userLimit.$inferSelect | undefined): LimitValues {
     bidTypes: r.bidTypes as LimitValues["bidTypes"],
     autoApproveAmount: r.autoApproveAmount,
     validUntil: r.validUntil,
+    defaultAccountId: r.defaultAccountId,
+    defaultBidderId: r.defaultBidderId,
   };
 }
 

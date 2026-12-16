@@ -12,6 +12,8 @@ const full: LimitValues = {
   bidTypes: ["pre_bid"],
   autoApproveAmount: "0",
   validUntil: "2027-06-30",
+  defaultAccountId: null,
+  defaultBidderId: null,
 };
 const req: LimitRequest = { amount: "4000", auction: "copart_us", state: "TX", bidType: "pre_bid", activeBids: 0, unpaidPurchases: 0, exposure: "6000", today: "2026-12-16" };
 

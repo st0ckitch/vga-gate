@@ -15,7 +15,8 @@ export function healthWarnings(h: AccountHealth, t: T): Warning[] {
   if (h.biddersPending > 0) out.push({ text: t("accounts.biddersPending", { count: h.biddersPending }), tone: "amber" });
   if (h.tooManyBidders) out.push({ text: t("accounts.tooManyBidders"), tone: "amber" });
   if (h.storageNotSet) out.push({ text: t("accounts.storageNotSet"), tone: "amber" });
-  // purchases arrive in a later phase: until then there is nothing due
-  out.push({ text: t("accounts.paymentsNone"), tone: "neutral" });
+  if (h.paymentsOverdue > 0) out.push({ text: t("accounts.paymentsOverdue", { count: h.paymentsOverdue }), tone: "red" });
+  if (h.paymentsDue > 0) out.push({ text: t("accounts.paymentsDue", { count: h.paymentsDue }), tone: "amber" });
+  if (h.paymentsDue + h.paymentsOverdue === 0) out.push({ text: t("accounts.paymentsNone"), tone: "neutral" });
   return out;
 }

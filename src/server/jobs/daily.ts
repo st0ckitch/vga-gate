@@ -25,10 +25,13 @@ export async function runDaily() {
   const { fetchNbgRate } = await import("../services/cost-tables");
   await fetchNbgRate();
   await remindStaleImport();
+  const { sendPaymentAlerts } = await import("../services/purchases");
+  await sendPaymentAlerts();
 }
 
 export async function runBidsTick() {
-  /* Phase 4 */
+  const { expireBids } = await import("../services/bids");
+  await expireBids();
 }
 
 export async function deliverWebhook(_deliveryId: string) {

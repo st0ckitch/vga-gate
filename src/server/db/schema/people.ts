@@ -44,6 +44,9 @@ export const userLimit = pgTable("user_limit", {
   bidTypes: text("bid_types").array(),
   autoApproveAmount: numeric("auto_approve_amount", { precision: 18, scale: 4 }).notNull().default("0"),
   validUntil: date("valid_until"),
+  /** used by automatic approval. Without both, every request waits for a manager */
+  defaultAccountId: uuid("default_account_id"),
+  defaultBidderId: uuid("default_bidder_id"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

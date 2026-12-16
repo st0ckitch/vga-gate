@@ -63,6 +63,8 @@ export async function setLimitsAction(_: ActionState, data: FormData): Promise<A
       bidTypes: list(data, "bidTypes"),
       autoApproveAmount: str(data, "autoApproveAmount"),
       validUntil: str(data, "validUntil"),
+      defaultAccountId: str(data, "defaultAccountId"),
+      defaultBidderId: str(data, "defaultBidderId"),
     });
     revalidatePath("/users", "layout");
   });

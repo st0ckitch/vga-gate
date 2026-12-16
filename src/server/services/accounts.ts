@@ -36,6 +36,9 @@ export type AccountHealth = {
   tooManyBidders: boolean;
   deadlineNotSet: boolean;
   storageNotSet: boolean;
+  /** unpaid purchases on the account: filled in by the callers that load them */
+  paymentsDue: number;
+  paymentsOverdue: number;
 };
 
 export function licenceLevel(expiry: string | null, today: string): AccountHealth["licence"] {
@@ -60,6 +63,8 @@ export function accountHealth(
     tooManyBidders: acc.auction === "copart_us" && live.length > COPART_BIDDERS_WITHOUT_APPROVAL,
     deadlineNotSet: acc.paymentDeadlineDays === null,
     storageNotSet: acc.freeStorageDays === null,
+    paymentsDue: 0,
+    paymentsOverdue: 0,
   };
 }
 
@@ -85,10 +90,13 @@ export async function listAccounts(actor: Actor) {
   const bidders = rows.length
     ? await db.select().from(authorisedBidder).where(inArray(authorisedBidder.accountId, rows.map((r) => r.id)))
     : [];
-  return rows.map((r) => ({
-    ...present(r),
-    health: accountHealth(r, bidders.filter((b) => b.accountId === r.id), today()),
-  }));
+  const { accountPayments } = await import("./purchases");
+  const out = [];
+  for (const r of rows) {
+    const pay = await accountPayments(r.id);
+    out.push({ ...present(r), health: { ...accountHealth(r, bidders.filter((b) => b.accountId === r.id), today()), paymentsDue: pay.due, paymentsOverdue: pay.overdue } });
+  }
+  return out;
 }
 
 async function loadAccount(actor: Actor, id: string) {
@@ -113,7 +121,9 @@ export async function getAccount(actor: Actor, id: string) {
     .innerJoin(user, eq(user.id, authorisedBidder.userId))
     .where(eq(authorisedBidder.accountId, id))
     .orderBy(asc(user.name));
-  return { ...present(row), bidders, health: accountHealth(row, bidders, today()) };
+  const { accountPayments } = await import("./purchases");
+  const pay = await accountPayments(id);
+  return { ...present(row), bidders, health: { ...accountHealth(row, bidders, today()), paymentsDue: pay.due, paymentsOverdue: pay.overdue } };
 }
 
 /** Owner only. The reveal itself is written to the action log (without the number). */

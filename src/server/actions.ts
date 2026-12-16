@@ -2,6 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import type { ActionState } from "@/components/action-form";
 import { AppError } from "@/lib/errors";
+import { money } from "@/lib/format";
+import type { LimitFailure } from "./services/limits";
 
 /**
  * Wraps the body of a server action: known errors become a translated message,
@@ -14,6 +16,19 @@ export async function run(fn: () => Promise<string | void>): Promise<ActionState
     return { ok: true, message: message ?? (await getTranslations("app"))("saved") };
   } catch (e) {
     if (isRedirectError(e)) throw e;
+    // a blocked request says which limit failed and by how much
+    const failures = (e as { failures?: LimitFailure[] }).failures;
+    if (e instanceof AppError && Array.isArray(failures)) {
+      const tl = await getTranslations("limits");
+      const isMoney = (f: LimitFailure) => f.limit === "maxBidPerLot" || f.limit === "maxExposure";
+      const lines = failures.map((f) => {
+        const name = tl(`name_${f.limit}`);
+        if (f.reason === "exceeded") return tl("exceeded", { name, by: isMoney(f) ? money(f.by ?? "0") : (f.by ?? ""), limit: isMoney(f) ? money(f.limitValue ?? "0") : (f.limitValue ?? "") });
+        if (f.reason === "expired") return tl("expired", { name, date: f.limitValue ?? "" });
+        return tl(f.reason, { name });
+      });
+      return { error: `${tl("blocked")} ${lines.join(" ")}` };
+    }
     if (e instanceof AppError) {
       return { error: t.has(e.code) ? t(e.code, e.params) : t("unexpected") };
     }

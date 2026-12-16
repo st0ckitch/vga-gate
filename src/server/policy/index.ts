@@ -87,6 +87,36 @@ export const policy = {
     return q.clientOfficeId !== null && a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === q.clientOfficeId);
   },
 
+  // ---- bids ----
+  requestBid: (a: Actor) => a.roles.length > 0,
+  /** managers of the request's office, and the owner. Self-approval is checked separately against the setting */
+  approveBid: (a: Actor, b: { officeId: string | null }) => isOwner(a) || (b.officeId !== null && officesWith(a, "manager").includes(b.officeId)),
+  seeApprovals: (a: Actor) => isOwner(a) || hasRole(a, "manager"),
+  seeBidderList: (a: Actor) => hasRole(a, "bidder") || isOwner(a),
+  viewBid(a: Actor, b: { requesterId: string; clientId: string | null; bidderId: string | null; officeId: string | null }): boolean {
+    if (a.userId === b.requesterId || a.userId === b.clientId || a.userId === b.bidderId) return true;
+    if (isOwner(a)) return true;
+    return b.officeId !== null && a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === b.officeId);
+  },
+  /** account, bidder, staff note and overrides are for staff */
+  seeBidStaffFields: (a: Actor) => isStaff(a),
+  /** approved -> placed: the assigned bidder and nobody else, not even the owner */
+  recordPlaced: (a: Actor, b: { bidderId: string | null }) => b.bidderId !== null && a.userId === b.bidderId,
+  recordResult: (a: Actor, b: { bidderId: string | null; officeId: string | null }) =>
+    a.userId === b.bidderId || isOwner(a) || (b.officeId !== null && officesWith(a, "manager").includes(b.officeId)),
+  cancelBid: (a: Actor, b: { requesterId: string; officeId: string | null }) =>
+    a.userId === b.requesterId || isOwner(a) || (b.officeId !== null && officesWith(a, "manager").includes(b.officeId)),
+  // ---- purchases ----
+  seePurchases: (a: Actor) => a.roles.length > 0,
+  viewPurchase(a: Actor, p: { clientId: string | null; requesterId: string; officeId: string | null }): boolean {
+    if (a.userId === p.clientId || a.userId === p.requesterId) return true;
+    if (isOwner(a)) return true;
+    return p.officeId !== null && a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === p.officeId);
+  },
+  /** accountant or manager of the office, or the owner */
+  managePurchase: (a: Actor, p: { officeId: string | null }) =>
+    isOwner(a) || (p.officeId !== null && a.roles.some((r) => (r.role === "accountant" || r.role === "manager") && r.officeId === p.officeId)),
+
   // ---- action log ----
   viewLogRow: (a: Actor, row: { officeId: string | null }) =>
     isOwner(a) || (row.officeId !== null && officesWith(a, "manager").includes(row.officeId)),
