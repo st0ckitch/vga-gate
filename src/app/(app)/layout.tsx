@@ -4,9 +4,11 @@ import { LanguageSwitch } from "@/components/language-switch";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireSession } from "@/server/auth/session";
 import { type Actor, hasRole, isStaff, policy } from "@/server/policy";
+import { damageAvailable } from "@/server/services/damage";
+import { getSettings, type SettingValues } from "@/server/services/settings";
 
 /** The menu mirrors the policy, but every page checks again on its own. */
-function menu(a: Actor) {
+function menu(a: Actor, s: SettingValues, damage: boolean) {
   return [
     { href: "/dashboard", key: "dashboard", show: true },
     { href: "/lots", key: "lots", show: policy.seeLots(a) },
@@ -18,6 +20,8 @@ function menu(a: Actor) {
     { href: "/invoices", key: "invoices", show: policy.seeInvoices(a) },
     { href: "/reports", key: "reports", show: policy.seeReports(a) },
     { href: "/calculator", key: "calculator", show: policy.useCalculator(a) },
+    { href: "/damage", key: "damage", show: damage && policy.seeLots(a) },
+    { href: "/partner", key: "partner", show: s.partnersEnabled && policy.actAsPartner(a) && !isStaff(a) },
     { href: "/imports", key: "imports", show: policy.importLots(a) },
     { href: "/costs", key: "costs", show: policy.seeCostTables(a) },
     { href: "/notifications", key: "notifications", show: true },
@@ -27,6 +31,8 @@ function menu(a: Actor) {
     { href: `/clients/${a.userId}`, key: "myDetails", show: hasRole(a, "client") },
     { href: "/accounts", key: "accounts", show: policy.seeAccounts(a) },
     { href: "/log", key: "log", show: policy.seeLog(a) },
+    { href: "/partners", key: "partners", show: s.partnersEnabled && policy.managePartners(a) },
+    { href: "/settings/integrations", key: "integrations", show: (s.featureApi || s.featureWebhooks) && policy.seeSettings(a) },
     { href: "/settings", key: "settings", show: policy.seeSettings(a) },
     { href: "/profile", key: "profile", show: true },
   ].filter((m) => m.show);
@@ -35,7 +41,7 @@ function menu(a: Actor) {
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const actor = await requireSession();
   const t = await getTranslations();
-  const items = menu(actor);
+  const items = menu(actor, await getSettings(), await damageAvailable());
   const label = (key: string) => (key === "myDetails" ? t("dashboard.myDetails") : t(`nav.${key}`));
   return (
     <div className="min-h-screen md:flex">

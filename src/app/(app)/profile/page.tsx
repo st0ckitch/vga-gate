@@ -9,13 +9,14 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { requireSession } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import { user } from "@/server/db/schema";
+import { AlertPrefs } from "@/components/alert-prefs";
 import { endMySessionsAction, updateProfileAction } from "./actions";
 
 export default async function ProfilePage() {
   const actor = await requireSession();
   const t = await getTranslations();
   const locale = await getLocale();
-  const [me] = await db.select({ timeZone: user.timeZone }).from(user).where(eq(user.id, actor.userId));
+  const [me] = await db.select({ timeZone: user.timeZone, telegramChatId: user.telegramChatId }).from(user).where(eq(user.id, actor.userId));
   return (
     <>
       <PageTitle title={t("profile.title")} />
@@ -40,6 +41,7 @@ export default async function ProfilePage() {
           </ActionForm>
         </CardContent>
       </Card>
+      <AlertPrefs userId={actor.userId} telegramConnected={!!me?.telegramChatId} />
       <Card>
         <CardHeader>
           <CardTitle>{t("profile.security")}</CardTitle>

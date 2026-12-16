@@ -47,6 +47,9 @@ export default async function SettingsPage() {
               <Field label={t("settings.companyVatStatus")} htmlFor="companyVatStatus">
                 <Input id="companyVatStatus" name="companyVatStatus" defaultValue={v.companyVatStatus} placeholder={t("app.notSet")} />
               </Field>
+              <Field label={t("settings.damageDailyCapUsd")} htmlFor="damageDailyCapUsd">
+                <Input id="damageDailyCapUsd" name="damageDailyCapUsd" inputMode="decimal" defaultValue={v.damageDailyCapUsd} />
+              </Field>
               <Field label={t("settings.invoiceDueDays")} htmlFor="invoiceDueDays">
                 <Input id="invoiceDueDays" name="invoiceDueDays" inputMode="numeric" defaultValue={v.invoiceDueDays} />
               </Field>

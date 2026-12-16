@@ -22,6 +22,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0",
     "@aws-sdk/client-s3": "^3.1191.0",
     "@aws-sdk/s3-request-presigner": "^3.1191.0",
     "@react-pdf/renderer": "^4.9.2",

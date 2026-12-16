@@ -160,6 +160,10 @@ export async function recordPayment(actor: Actor, id: string, input: unknown, pr
     if (proof) await storeUpload(tx, actor, { type: "payment", id: pay!.id }, proof);
     paidInFull = after.eq(inv.total);
     await logAction(tx, actor, { action: "payment.recorded", entityType: "invoice", entityId: id, officeId: inv.officeId, newValues: { amount: v.amount, paidOn: v.paidOn, proof: !!proof, paidInFull } });
+    if (paidInFull) {
+      const { emitWebhook } = await import("./webhooks");
+      await emitWebhook(tx, "invoice.paid", { invoiceId: id, number: inv.number, total: inv.total, currency: inv.currency, purchaseId: inv.purchaseId });
+    }
     if (paidInFull) await notify(tx, [{ userId: inv.clientId, type: "invoicePaid", data: { number: inv.number, amount: inv.total }, link: `/invoices/${id}`, dedupeKey: `invoice-paid:${id}` }]);
   });
   return { paidInFull };

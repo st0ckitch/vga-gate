@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "../db/client";
-import { roleAssignment, user } from "../db/schema";
+import { partnerUser, roleAssignment, user } from "../db/schema";
 import { type Actor, isStaff } from "../policy";
 import { auth } from "./auth";
 
@@ -14,7 +14,8 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     .select({ role: roleAssignment.role, officeId: roleAssignment.officeId })
     .from(roleAssignment)
     .where(eq(roleAssignment.userId, userId));
-  return { userId: u.id, name: u.name, email: u.email, locale: u.locale, timeZone: u.timeZone, twoFactorEnabled: u.twoFactorEnabled, roles };
+  const [pu] = roles.some((r) => r.role === "partner") ? await db.select({ partnerId: partnerUser.partnerId }).from(partnerUser).where(eq(partnerUser.userId, userId)) : [];
+  return { userId: u.id, name: u.name, email: u.email, locale: u.locale, timeZone: u.timeZone, twoFactorEnabled: u.twoFactorEnabled, roles, partnerId: pu?.partnerId ?? null };
 }
 
 /** The signed-in person, or null. Cached for the length of one request. */

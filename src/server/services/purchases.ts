@@ -45,7 +45,8 @@ export async function listPurchases(actor: Actor) {
   const rows = await db.select(listColumns).from(purchase).innerJoin(lot, eq(lot.id, purchase.lotId)).where(where).orderBy(asc(sql`${purchase.paidAt} is not null`), asc(purchase.paymentDeadline), desc(purchase.createdAt)).limit(300);
   const staff = isStaff(actor);
   const accounts = staff && rows.length ? await db.select({ id: auctionAccount.id, label: auctionAccount.label }).from(auctionAccount).where(inArray(auctionAccount.id, rows.map((r) => r.accountId))) : [];
-  return rows.map(({ accountId, ...r }) => ({ ...r, state: payState(r), canManage: policy.managePurchase(actor, r), ...(staff ? { accountLabel: accounts.find((a) => a.id === accountId)?.label ?? null } : {}) }));
+  // account and auction fees are staff fields: for a client the keys are not there at all
+  return rows.map(({ accountId, auctionFees, ...r }) => ({ ...r, state: payState(r), canManage: policy.managePurchase(actor, r), ...(staff ? { auctionFees, accountLabel: accounts.find((a) => a.id === accountId)?.label ?? null } : {}) }));
 }
 
 /** won -> paid to auction. Lifts the exposure and the overdue block. */
@@ -147,6 +148,8 @@ export async function setPurchaseStage(actor: Actor, id: string, input: unknown,
     const [ev] = await tx.insert(purchaseEvent).values({ purchaseId: id, stage: v.stage, happenedOn: v.happenedOn, note: v.note, actorId: actor.userId, actorName: actor.name }).returning({ id: purchaseEvent.id });
     for (const f of files) await storeUpload(tx, actor, { type: "purchase_event", id: ev!.id }, f);
     await logAction(tx, actor, { action: "purchase.stage_changed", entityType: "purchase", entityId: id, officeId: p.officeId, oldValues: { stage: p.stage }, newValues: { stage: v.stage, happenedOn: v.happenedOn, files: files.length } });
+    const { emitWebhook } = await import("./webhooks");
+    await emitWebhook(tx, "purchase.stage_changed", { purchaseId: id, lotId: p.lotId, stage: v.stage, previousStage: p.stage, happenedOn: v.happenedOn });
     if (p.clientId && p.stage !== v.stage) {
       await notify(tx, [{ userId: p.clientId, type: "purchaseStage", data: { stage: v.stage }, link: `/purchases/${id}`, dedupeKey: `stage:${id}:${ev!.id}` }]);
     }

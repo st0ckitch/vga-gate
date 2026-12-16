@@ -11,6 +11,8 @@ export type Actor = {
   timeZone: string;
   twoFactorEnabled: boolean;
   roles: ActorRole[];
+  /** the partner company this person acts for (5.14), if any */
+  partnerId?: string | null;
 };
 
 export const isOwner = (a: Actor) => a.roles.some((r) => r.role === "owner");

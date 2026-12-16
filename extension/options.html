@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Auction Desk helper</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 24px; max-width: 480px; }
+      input { width: 100%; padding: 8px; box-sizing: border-box; }
+      button { margin-top: 12px; padding: 8px 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>Auction Desk helper</h1>
+    <label for="appUrl">Address of your Auction Desk</label>
+    <input id="appUrl" type="url" placeholder="https://desk.example.com" />
+    <button id="save">Save</button>
+    <p id="status" role="status"></p>
+    <p>This helper reads only the address of the tab when you click its button. It never reads the page and never contacts an auction site.</p>
+    <script src="options.js"></script>
+  </body>
+</html>

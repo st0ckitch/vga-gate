@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 pnpm -s typecheck
 pnpm -s lint
-pnpm -s test 2>&1 | tail -4
+pnpm -s test 2>&1 | grep -E 'Test Files|Tests |×|FAIL|Error' | cut -c1-240 | head -30
 pnpm -s secrets:scan
 git add -A
 git commit -q -m "$1"

@@ -87,7 +87,7 @@ export async function acceptInvitation(input: unknown, now = new Date()) {
     await tx.insert(account).values({ userId, providerId: "credential", accountId: userId, password: hash });
     await tx.insert(roleAssignment).values(inv.roles.map((r) => ({ userId, role: r.role, officeId: r.officeId })));
     const clientRole = inv.roles.find((r) => r.role === "client");
-    if (clientRole?.officeId) await tx.insert(clientProfile).values({ userId, officeId: clientRole.officeId });
+    if (clientRole?.officeId) await tx.insert(clientProfile).values({ userId, officeId: clientRole.officeId, partnerId: inv.partnerId });
     await tx.update(invitation).set({ acceptedAt: now }).where(eq(invitation.id, inv.id));
     await logAction(
       tx,

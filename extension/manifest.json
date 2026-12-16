@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Auction Desk helper",
+  "version": "1.0.0",
+  "description": "Opens the lot you are looking at in Auction Desk. Reads only the address of the tab, never the page.",
+  "permissions": ["activeTab", "storage"],
+  "action": { "default_title": "Open this lot in Auction Desk" },
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html"
+}

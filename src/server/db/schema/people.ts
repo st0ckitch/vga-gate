@@ -1,7 +1,7 @@
 import { date, integer, jsonb, numeric, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 
-export const ROLES = ["owner", "manager", "bidder", "accountant", "client"] as const;
+export const ROLES = ["owner", "manager", "bidder", "accountant", "client", "partner"] as const;
 export type Role = (typeof ROLES)[number];
 export const STAFF_ROLES: readonly Role[] = ["owner", "manager", "bidder", "accountant"];
 
@@ -62,6 +62,8 @@ export const invitation = pgTable("invitation", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   acceptedAt: timestamp("accepted_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  /** set when a partner invited its own client */
+  partnerId: uuid("partner_id"),
   invitedBy: uuid("invited_by")
     .notNull()
     .references(() => user.id),

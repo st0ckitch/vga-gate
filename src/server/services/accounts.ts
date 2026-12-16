@@ -242,3 +242,18 @@ export async function listBidderCandidates(actor: Actor) {
     .where(and(eq(roleAssignment.role, "bidder"), eq(user.status, "active")))
     .orderBy(asc(user.name));
 }
+
+/** Licence expiring in 60, 30 or 7 days: one alert to every owner on each of those days. */
+export async function sendLicenceAlerts(on = today()): Promise<number> {
+  const { notify } = await import("./notifications");
+  const accounts = await db.select().from(auctionAccount).where(eq(auctionAccount.active, true));
+  const owners = await db.selectDistinct({ userId: roleAssignment.userId }).from(roleAssignment).where(eq(roleAssignment.role, "owner"));
+  let n = 0;
+  for (const a of accounts) {
+    const { daysLeft } = licenceLevel(a.licenceExpiry, on);
+    if (daysLeft === null || ![60, 30, 7].includes(daysLeft)) continue;
+    await notify(db, owners.map((o) => ({ userId: o.userId, type: "licenceExpiring" as const, data: { account: a.label, days: daysLeft }, link: `/accounts/${a.id}`, dedupeKey: `licence:${a.id}:${daysLeft}:${o.userId}` })));
+    n++;
+  }
+  return n;
+}

@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { ForbiddenError } from "@/lib/errors";
 import { logAction } from "../audit/log";
-import { db } from "../db/client";
+import { db, type DbOrTx } from "../db/client";
 import { setting } from "../db/schema";
 import { type Actor, policy } from "../policy";
 import { parse } from "./common";
@@ -13,6 +13,19 @@ export const SETTINGS = {
   allowSelfApproval: z.boolean().default(false),
   /** 5.14, off by default */
   partnersEnabled: z.boolean().default(false),
+  // ---- extras (Phase 6). Each one can be switched off and the rest of the app keeps working ----
+  /** 5.10 AI damage estimate. Also needs ANTHROPIC_API_KEY, otherwise it stays hidden */
+  featureDamageEstimate: z.boolean().default(true),
+  /** 5.11 Telegram and email delivery of alerts. Off = alerts stay inside the app */
+  featureAlertDelivery: z.boolean().default(true),
+  /** 5.12 /api/v1 */
+  featureApi: z.boolean().default(true),
+  /** 5.12 outgoing webhooks */
+  featureWebhooks: z.boolean().default(true),
+  /** 5.13 the address-bar helper's landing page */
+  featureBrowserHelper: z.boolean().default(true),
+  /** 5.10 daily spending cap in USD for the damage estimate. 0 = no calls at all */
+  damageDailyCapUsd: z.coerce.number().min(0).max(10000).default(5),
   /** what goes on invoices (TASK.md 13.9). Entered here, never in a file. Empty = "not set" */
   companyLegalName: z.string().max(200).default(""),
   companyIdNumber: z.string().max(60).default(""),
@@ -29,8 +42,9 @@ export type SettingValues = { [K in SettingKey]: z.infer<(typeof SETTINGS)[K]> }
 /** Values are stored wrapped as {"v": ...}, so that a text such as "404123456" stays a text. */
 const unwrap = (stored: unknown) => (stored && typeof stored === "object" && "v" in stored ? (stored as { v: unknown }).v : stored);
 
-export async function getSettings(): Promise<SettingValues> {
-  const rows = await db.select().from(setting);
+/** Inside a transaction, pass it: a second connection taken while one is held can exhaust the pool under load. */
+export async function getSettings(tx: DbOrTx = db): Promise<SettingValues> {
+  const rows = await tx.select().from(setting);
   const stored = new Map(rows.map((r) => [r.key, unwrap(r.value)]));
   const out: Record<string, unknown> = {};
   for (const [k, schema] of Object.entries(SETTINGS)) {

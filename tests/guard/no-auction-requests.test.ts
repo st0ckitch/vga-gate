@@ -107,3 +107,19 @@ describe("no requests to auction sites", () => {
     }
   });
 });
+
+describe("browser helper (5.13)", () => {
+  const dir = join(ROOT, "extension");
+  const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
+  it("asks only for activeTab (and storage for its own setting): no host permissions, no content scripts", () => {
+    expect([...manifest.permissions].sort()).toEqual(["activeTab", "storage"]);
+    for (const key of ["host_permissions", "optional_host_permissions", "content_scripts", "web_accessible_resources", "externally_connectable", "optional_permissions"]) expect(manifest[key], key).toBeUndefined();
+  });
+  it("its code reads the tab address and nothing else: no page access, no requests", () => {
+    for (const f of ["background.js", "options.js"]) {
+      const code = readFileSync(join(dir, f), "utf8").replace(/\/\/.*$/gm, "");
+      expect(code, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|chrome\.scripting|executeScript|chrome\.webRequest|chrome\.cookies|document\.cookie|chrome\.debugger|sendMessage/);
+    }
+    expect(readFileSync(join(dir, "background.js"), "utf8")).toContain("tab.url");
+  });
+});

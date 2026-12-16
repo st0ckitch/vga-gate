@@ -27,6 +27,10 @@ export async function runDaily() {
   await remindStaleImport();
   const { sendPaymentAlerts } = await import("../services/purchases");
   await sendPaymentAlerts();
+  const { sendLicenceAlerts } = await import("../services/accounts");
+  await sendLicenceAlerts();
+  const { deliverDaily } = await import("../services/alerts");
+  await deliverDaily();
 }
 
 export async function runBidsTick() {
@@ -35,9 +39,14 @@ export async function runBidsTick() {
 }
 
 export async function deliverWebhook(_deliveryId: string) {
-  /* Phase 6 */
+  const { deliverDueWebhooks } = await import("../services/webhooks");
+  await deliverDueWebhooks();
 }
 
 export async function deliverNotifications() {
-  /* Phase 6 */
+  const { deliverInstant, pollTelegram } = await import("../services/alerts");
+  await pollTelegram();
+  await deliverInstant();
+  const { deliverDueWebhooks } = await import("../services/webhooks");
+  await deliverDueWebhooks();
 }

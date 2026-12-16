@@ -6,6 +6,7 @@ import { dateTimeIn, money } from "@/lib/format";
 import { requireSession } from "@/server/auth/session";
 import { BidStatusBadge } from "@/components/bid-status";
 import { lotBidQueue } from "@/server/services/bids";
+import { damageAvailable } from "@/server/services/damage";
 import { listQuotesForLot } from "@/server/services/quotes";
 
 /** Full cost and bid requests on the lot page. */
@@ -15,6 +16,7 @@ export async function LotExtras({ lotId }: { lotId: string }) {
   const locale = await getLocale();
   const quotes = await listQuotesForLot(actor, lotId);
   const queue = await lotBidQueue(actor, lotId);
+  const damage = await damageAvailable();
   return (
     <>
     <Card>
@@ -53,6 +55,11 @@ export async function LotExtras({ lotId }: { lotId: string }) {
         <Link href={`/calculator?lot=${lotId}`} className={buttonVariants({ variant: "outline" })}>
           {t("calc.title")}
         </Link>
+        {damage ? (
+          <Link href={`/damage?lot=${lotId}`} className={`ml-2 ${buttonVariants({ variant: "ghost" })}`}>
+            {t("damage.title")}
+          </Link>
+        ) : null}
         {quotes.length ? (
           <ul className="space-y-1">
             {quotes.map((q) => (

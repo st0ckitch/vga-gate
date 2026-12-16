@@ -130,15 +130,21 @@ export const policy = {
   },
   seeReports: (a: Actor) => isOwner(a) || hasRole(a, "manager") || hasRole(a, "accountant"),
 
+  // ---- partners (5.14) ----
+  managePartners: (a: Actor) => isOwner(a),
+  actAsPartner: (a: Actor) => !!a.partnerId,
+
   // ---- action log ----
   viewLogRow: (a: Actor, row: { officeId: string | null }) =>
     isOwner(a) || (row.officeId !== null && officesWith(a, "manager").includes(row.officeId)),
 
   // ---- clients ----
   /** Staff of the client's office, or the client. Everyone else gets "not found". */
-  viewClient(a: Actor, c: { userId: string; officeId: string }): boolean {
+  viewClient(a: Actor, c: { userId: string; officeId: string; partnerId?: string | null }): boolean {
     if (a.userId === c.userId) return true;
     if (isOwner(a)) return true;
+    // a partner sees its own clients, and only those: partners are isolated from each other like clients are
+    if (a.partnerId && c.partnerId === a.partnerId) return true;
     return a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === c.officeId);
   },
   seeClientStaffFields: (a: Actor, c: { userId: string; officeId: string }) =>

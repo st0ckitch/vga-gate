@@ -160,7 +160,7 @@ export async function submitBidRequest(actor: Actor, id: string, overrideReason?
     if (failures.length) {
       if (!reason || !canOverride) throw new LimitError(failures);
       if (reason.length < 5) throw new AppError("reasonRequired");
-      if (actor.userId === bid.requesterId && !(await getSettings()).allowSelfApproval) throw new AppError("selfApproval");
+      if (actor.userId === bid.requesterId && !(await getSettings(tx)).allowSelfApproval) throw new AppError("selfApproval");
       override = { limitOverrideReason: reason, limitOverrideBy: actor.userId };
     }
     await tx.update(bidRequest).set({ status: "requested", ...(override ?? {}), updatedAt: new Date() }).where(eq(bidRequest.id, id));
@@ -211,7 +211,7 @@ async function approveInTx(tx: Tx, id: string, a: ApproveInput) {
   if (a.approver) {
     if (!policy.viewBid(a.approver, bid)) throw new NotFoundError();
     if (!policy.approveBid(a.approver, bid)) throw new ForbiddenError();
-    if (a.approver.userId === bid.requesterId && !(await getSettings()).allowSelfApproval) throw new AppError("selfApproval");
+    if (a.approver.userId === bid.requesterId && !(await getSettings(tx)).allowSelfApproval) throw new AppError("selfApproval");
   }
   if (bid.status !== "requested") throw new AppError("wrongStatus");
   const [l] = await tx.select().from(lot).where(eq(lot.id, bid.lotId));
@@ -292,6 +292,8 @@ async function approveInTx(tx: Tx, id: string, a: ApproveInput) {
     officeId: bid.officeId,
     newValues: { lot: l.lotNumber, maxAmount: bid.maxAmount, account: acc.label, bidderId: a.bidderId, limitOverride: override?.limitOverrideReason ?? null, overdueOverride: overdueReason, titleConfirmed: title.exportable === "ask" },
   });
+  const { emitWebhook } = await import("./webhooks");
+  await emitWebhook(tx, "bid.approved", { bidRequestId: id, lotId: l.id, lotNumber: l.lotNumber, auction: l.auction, maxAmount: bid.maxAmount, bidType: bid.bidType, automatic: a.approver ? 0 : 1 });
   const data = { lotNumber: l.lotNumber, amount: bid.maxAmount };
   await notify(tx, [
     { userId: bid.requesterId, type: "bidApproved", data, link: `/bids/${id}`, dedupeKey: `approved:${id}:r` },
@@ -491,6 +493,8 @@ async function recordWonTx(actor: Actor, id: string, finalPrice: unknown): Promi
     const data = { lotNumber: l.lotNumber, amount: v };
     await notify(tx, [...new Set([bid.requesterId, bid.clientId].filter((u): u is string => !!u))].map((userId) => ({ userId, type: "bidWon" as const, data, link: `/bids/${id}`, dedupeKey: `won:${id}:${userId}` })));
     if (over) await alertOverLimit(tx, bid, l.lotNumber, v, "final");
+    const { emitWebhook } = await import("./webhooks");
+    await emitWebhook(tx, "bid.won", { bidRequestId: id, purchaseId: p!.id, lotId: l.id, lotNumber: l.lotNumber, auction: l.auction, finalPrice: v, paymentDeadline: due });
     return p!.id;
   });
 }

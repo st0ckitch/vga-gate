@@ -65,6 +65,15 @@ Built: 5.7 purchases and delivery, 5.8 invoices, 5.9 reports, private file stora
 | The Georgian PDF prints correctly | done | PDF text extracted and checked, all four fonts embedded (Noto Sans and Noto Sans Georgian, regular and bold), page rendered to a picture and looked at |
 | Invoice numbers have no gaps after a failed save and after a void | done | integration "invoice numbers" (failed saves, a void, ten at the same moment); browser test shows 0001 sent, 0002 void, 0003 draft |
 
+### Phase 6: extras (branch `phase-6`)
+Built: 5.10 AI damage estimate, 5.11 alert delivery by Telegram and email, 5.12 API with keys and signed webhooks, 5.13 browser helper, 5.14 partner companies.
+
+| Item | State | Proof |
+|---|---|---|
+| Each extra can be switched off in settings and the app still works | done | browser test "every extra can be switched off and the app still works": all six switches off, the extra pages and `/api/v1` answer "not found", sixteen core pages load, a bid request is approved, no webhook is queued, then everything is switched back on. Integration tests cover each switch on its own |
+
+Not exercised against the real outside services in this environment (no keys, and the hosts are not reachable from here): the Anthropic API, Telegram, a real webhook receiver, the National Bank of Georgia, vPIC. Each one is tested with the outside call replaced by a stand-in.
+
 ## Open
 - Owner approval of `PLAN.md` and of Phase 1.
 - Section 13 answers: all nine are recorded as "later" (see `PLAN.md`, section 1).
@@ -89,6 +98,13 @@ Built: 5.7 purchases and delivery, 5.8 invoices, 5.9 reports, private file stora
 | 2026-12-16 | An authorised bidder must hold the bidder role, and "confirmed" needs the auction's approval date | Keeps the list honest |
 | 2026-12-16 | An account with no payment deadline is shown as blocked for approvals | Rule 6: a missing value is never guessed |
 | 2026-12-16 | "Unpaid purchases" limit counts the new bid as one more possible purchase | So a limit of 2 stops the third. **Confirm in Phase 4** |
+| 2026-12-16 | An API key acts as one user and is narrowed by scopes; every API route calls the same service as the screen | So a client's key can never see cost, margin, buyer numbers or staff notes |
+| 2026-12-16 | Webhook payloads carry ids and public amounts only; addresses must be public https; redirects are not followed | No leak through webhooks, no reaching into private networks |
+| 2026-12-16 | The browser helper sends the tab's address to our own app, which finds the lot in it. The helper holds no auction address and has no host permission | Rule 1, and the guard test covers the helper's files |
+| 2026-12-16 | Damage estimate: one set of photos is assessed once (hash of the photos); cost is counted from token usage against a daily cap; the result is stored and shown, and nothing else reads it | 5.10 |
+| 2026-12-16 | Damage estimate does not use the API's refusal-fallback option | A refusal on car photos is unlikely and the fallback covers only two refusal categories; a refusal is shown as "declined" |
+| 2026-12-16 | Partners: a new role "partner"; a partner invites its own clients up to a number, and sets their limits up to caps, all set by the owner. Automatic approval stays with the owner | 5.14. An empty cap blocks |
+| 2026-12-16 | Settings are read through the open transaction when there is one | Found by the ten-approvals-at-once test: a second connection per transaction can exhaust the pool |
 | 2026-12-16 | An invoice gets its number when it is created, and can never be deleted, only voided | The only way to have no gaps with editable drafts |
 | 2026-12-16 | Invoice lines come from the estimate frozen at the win (client prices, in USD). Customs lines in GEL are not put on our invoice; the accountant can add lines by hand | The client usually pays customs directly. **Confirm** |
 | 2026-12-16 | Moving a purchase past "won" marks it as paid to the auction | The stages are in order and "paid to auction" is the second one |

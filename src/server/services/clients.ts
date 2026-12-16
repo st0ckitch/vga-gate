@@ -29,6 +29,7 @@ async function load(id: string) {
       phone: clientProfile.phone,
       staffNotes: clientProfile.staffNotes,
       priceListId: clientProfile.priceListId,
+      partnerId: clientProfile.partnerId,
       name: user.name,
       email: user.email,
       officeName: office.name,
