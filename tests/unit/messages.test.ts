@@ -15,7 +15,9 @@ describe("translations", () => {
     for (const k of keys(en)) expect(ph(get(ka, k)), k).toEqual(ph(get(en, k)));
   });
   it("Georgian texts are written in Georgian letters", () => {
-    const latinOnly = keys(ka).filter((k) => !/[Ⴀ-ჿ]/.test(get(ka, k)) && k !== "app.name" && k !== "auctions.manheim");
+    // abbreviations such as VIN stay as they are in both languages
+    const isAbbreviation = (k: string) => /^[A-Z0-9 .-]+$/.test(get(en, k));
+    const latinOnly = keys(ka).filter((k) => !/[\u10A0-\u10FF]/.test(get(ka, k)) && k !== "app.name" && k !== "auctions.manheim" && !isAbbreviation(k));
     expect(latinOnly).toEqual([]);
   });
 });
