@@ -46,6 +46,16 @@ Built: 5.5 (full cost, price lists with versions and Excel, title directory) and
 | No cost price or margin reaches a client, including in API responses | done | integration "no cost price or margin reaches a client" (the keys do not exist in what a client receives), browser test with page source checked |
 | An old quote does not change when a price list is updated | done | integration "versions" and browser test "a quote is frozen" |
 
+### Phase 4: bids (branch `phase-4`)
+Built: 5.6 and section 6 (the whole state table), 7.4 exposure, 7.6 payment deadline, the basic purchase record, the bidder's phone list.
+
+| Item | State | Proof |
+|---|---|---|
+| The path from request to won works on a phone | done | `tests/e2e/04-bids.spec.ts`, run at 412 px wide with touch, no sideways scrolling |
+| Approvals at the same moment cannot break a limit or create two live bids on one lot | done | integration: two and ten simultaneous approvals against one limit; two simultaneous approvals on one lot; the index refuses a second live row |
+| Expired bids and overdue accounts behave as described | done | integration "expiry (system)" and "overdue account" |
+| The tests in 7.4 and 7.6 pass | done | `tests/integration/bids.test.ts` (4,000 passes, 4,001 blocked by 1, two at once), `tests/unit/deadline.test.ts` (23 December 2026 + 3 = 29 December 2026) |
+
 ## Open
 - Owner approval of `PLAN.md` and of Phase 1.
 - Section 13 answers: all nine are recorded as "later" (see `PLAN.md`, section 1).
@@ -70,6 +80,14 @@ Built: 5.5 (full cost, price lists with versions and Excel, title directory) and
 | 2026-12-16 | An authorised bidder must hold the bidder role, and "confirmed" needs the auction's approval date | Keeps the list honest |
 | 2026-12-16 | An account with no payment deadline is shown as blocked for approvals | Rule 6: a missing value is never guessed |
 | 2026-12-16 | "Unpaid purchases" limit counts the new bid as one more possible purchase | So a limit of 2 stops the third. **Confirm in Phase 4** |
+| 2026-12-16 | A blocked request stays a draft. A manager of the office (or the owner) can send it with a written reason, and can also override at approval | Section 6: "all limits pass" to become requested, and "a manager can override a limit with a written reason" |
+| 2026-12-16 | A raise, once approved, cancels the request it is linked to (if that one is approved or placed) | Keeps "one lot, one live bid" true while raising |
+| 2026-12-16 | A title marked "no" in the directory blocks approval for everyone; "ask" or unknown needs the manager's tick | The owner can change the directory. **Confirm** |
+| 2026-12-16 | The overdue block lifts only when the purchase is marked paid, or by the owner with a written reason on that one approval | 5.2 |
+| 2026-12-16 | Automatic approval needs a client with a price list, because "full cost complete" cannot be true without one | Section 6 |
+| 2026-12-16 | Exposure of a won car = final price plus auction fees when the fee tables cover it | 7.4 says "unpaid auction amounts" |
+| 2026-12-16 | US federal holidays are computed from the law (11 holidays, observed on Friday or Monday) | 7.6. No table to maintain |
+| 2026-12-16 | The yard's time zone falls back to the sale's own time zone | Yards come from the file without a zone. The owner can set it per yard later |
 | 2026-12-16 | Customs rules are rows of data with kinds (rate, discount, multiplier, flat, duty, fixed fee, VAT) | 7.3 says rules are data. A new version starts unconfirmed |
 | 2026-12-16 | VAT, once the owner sets a rate, is charged on car + auction fees + transport + duty + excise | The usual import VAT base. **Confirm with rs.ge together with the VAT question** |
 | 2026-12-16 | When delivery days are unknown, customs is shown for the sale year and the total is marked incomplete | The arrival year cannot be known, and guessing it silently could be 3 times wrong |

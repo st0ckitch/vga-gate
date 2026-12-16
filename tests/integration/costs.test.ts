@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { db } from "@/server/db/client";
-import { customsProfile, exchangeRate, quote } from "@/server/db/schema";
+import { customsProfile, customsRule, exchangeRate, extraCharge, feeStep, feeTable, priceList, priceListVersion, quote, routePrice, titleRule } from "@/server/db/schema";
 import type { Actor } from "@/server/policy";
 import {
   applicableFeeTables, assignPriceList, confirmCustomsProfile, createCustomsVersion, createFeeTable, createPriceList, createPriceListVersion, customsOn,
@@ -45,6 +45,8 @@ const version = (startsOn: string, usPrice: string, extra: Partial<Record<string
 const car = { auction: AUCTION, bid: "2000", state: "TX", yardName: "", titleType: "Salvage Certificate", titleState: "TX", fuel: "petrol", engineCc: "2000", steering: "lhd", year: "2021", saleDate: "2026-12-15", destination: "Poti" };
 
 beforeAll(async () => {
+  // other test files fill cost tables too: start from the state a new installation has
+  for (const t of [quote, routePrice, extraCharge, priceListVersion, priceList, feeStep, feeTable, customsRule, customsProfile, titleRule, exchangeRate]) await db.delete(t);
   await ensureStartingCustoms();
   owner = await makeOwner();
   const office = await makeOffice();
