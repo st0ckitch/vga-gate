@@ -8,6 +8,7 @@ const config = [
   {
     rules: {
       // rule 1 of the project: nothing in the app may talk to an auction site
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", destructuredArrayIgnorePattern: "^_" }],
       "no-restricted-imports": ["error", { paths: ["puppeteer", "puppeteer-core", "cheerio", "jsdom", "selenium-webdriver"] }],
     },
   },

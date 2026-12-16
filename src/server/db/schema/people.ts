@@ -76,5 +76,9 @@ export const clientProfile = pgTable("client_profile", {
   phone: text("phone"),
   /** never sent to clients */
   staffNotes: text("staff_notes"),
+  /** the one price list this client is quoted from (5.5) */
+  priceListId: uuid("price_list_id"),
+  /** set when the client belongs to a partner company (5.14) */
+  partnerId: uuid("partner_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

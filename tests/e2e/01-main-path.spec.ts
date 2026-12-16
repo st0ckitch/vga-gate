@@ -11,11 +11,11 @@ test.describe.configure({ mode: "serial" });
 
 /** The menu each role must see. Anything not listed here must answer "not found" (checked below). */
 const MENU = {
-  owner: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"],
-  manager: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
-  bidder: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "Clients", "My profile"],
-  accountant: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "Clients", "My profile"],
-  client: ["Home", "Lots", "Watchlist", "Alerts", "My details", "My profile"],
+  owner: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"],
+  manager: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
+  bidder: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  accountant: ["Home", "Lots", "Watchlist", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  client: ["Home", "Lots", "Watchlist", "Calculator", "Alerts", "My details", "My profile"],
 };
 
 async function invite(page: Page, name: string, email: string, role: string) {
@@ -139,7 +139,7 @@ test("each role sees only its own pages", async ({ page }) => {
   await signIn(page, CLIENT_A, PASSWORD);
   await expect(page).toHaveURL(/\/dashboard/);
   expect(await menu(page)).toEqual(MENU.client);
-  for (const p of ["/users", "/clients", "/accounts", "/log", "/settings", "/offices", "/imports", "/lots/new"]) await expectNotFound(page, p);
+  for (const p of ["/users", "/clients", "/accounts", "/log", "/settings", "/offices", "/imports", "/lots/new", "/costs", "/costs/fees"]) await expectNotFound(page, p);
 });
 
 test("a client who tries another client's record gets 'not found'", async ({ page }) => {

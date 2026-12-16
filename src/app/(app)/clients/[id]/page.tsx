@@ -6,7 +6,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { NotFoundError } from "@/lib/errors";
 import { requireSession } from "@/server/auth/session";
+import { Select } from "@/components/ui/form";
+import { policy } from "@/server/policy";
 import { type ClientStaffView, getClient } from "@/server/services/clients";
+import { listPriceLists } from "@/server/services/cost-tables";
+import { assignPriceListAction } from "../../costs/actions";
 import { updateClientAction } from "../actions";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
@@ -18,6 +22,9 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     throw e;
   });
   const t = await getTranslations();
+  const lists = staff ? await listPriceLists(actor) : [];
+  const canAssign = staff && policy.manageCostTables(actor);
+  const assigned = staff ? (client as ClientStaffView).priceListId : null;
   return (
     <>
       <PageTitle title={client.name} />
@@ -48,6 +55,33 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
           </ActionForm>
         </CardContent>
       </Card>
+      {staff ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("costs.assigned")}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {canAssign ? (
+              <ActionForm action={assignPriceListAction} className="flex flex-wrap items-end gap-3 space-y-0">
+                <input type="hidden" name="clientId" value={client.userId} />
+                <Field label={t("costs.assigned")} htmlFor="priceListId">
+                  <Select id="priceListId" name="priceListId" defaultValue={assigned ?? ""}>
+                    <option value="">{t("costs.noList")}</option>
+                    {lists.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+                <SubmitButton variant="outline">{t("costs.assign")}</SubmitButton>
+              </ActionForm>
+            ) : (
+              <p className="text-sm">{lists.find((l) => l.id === assigned)?.name ?? t("app.notSet")}</p>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

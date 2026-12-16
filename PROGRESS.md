@@ -37,6 +37,15 @@ Built: 5.3 lots (import wizard, manual form, filters, saved searches, lot page, 
 | Search answers within 1 second on that data | done | slowest of nine searches on 400,000 lots: 107 ms |
 | A relisted VIN shows its timeline | done | integration test "history from our own records" |
 
+### Phase 3: costs (branch `phase-3`)
+Built: 5.5 (full cost, price lists with versions and Excel, title directory) and section 7.1 to 7.3, 7.5, 7.7. The section 7 tests were written before the code.
+
+| Item | State | Proof |
+|---|---|---|
+| Every test value in section 7 that belongs to costs passes | done | `tests/unit/costs.test.ts`: all 8 customs rows, the arrival date, fee steps, the 3 highest-bid rows, rounding |
+| No cost price or margin reaches a client, including in API responses | done | integration "no cost price or margin reaches a client" (the keys do not exist in what a client receives), browser test with page source checked |
+| An old quote does not change when a price list is updated | done | integration "versions" and browser test "a quote is frozen" |
+
 ## Open
 - Owner approval of `PLAN.md` and of Phase 1.
 - Section 13 answers: all nine are recorded as "later" (see `PLAN.md`, section 1).
@@ -61,6 +70,13 @@ Built: 5.3 lots (import wizard, manual form, filters, saved searches, lot page, 
 | 2026-12-16 | An authorised bidder must hold the bidder role, and "confirmed" needs the auction's approval date | Keeps the list honest |
 | 2026-12-16 | An account with no payment deadline is shown as blocked for approvals | Rule 6: a missing value is never guessed |
 | 2026-12-16 | "Unpaid purchases" limit counts the new bid as one more possible purchase | So a limit of 2 stops the third. **Confirm in Phase 4** |
+| 2026-12-16 | Customs rules are rows of data with kinds (rate, discount, multiplier, flat, duty, fixed fee, VAT) | 7.3 says rules are data. A new version starts unconfirmed |
+| 2026-12-16 | VAT, once the owner sets a rate, is charged on car + auction fees + transport + duty + excise | The usual import VAT base. **Confirm with rs.ge together with the VAT question** |
+| 2026-12-16 | When delivery days are unknown, customs is shown for the sale year and the total is marked incomplete | The arrival year cannot be known, and guessing it silently could be 3 times wrong |
+| 2026-12-16 | The cheapest US port that connects to the chosen destination is picked automatically; a yard-specific price beats a state-wide one | Keeps the calculator to one answer |
+| 2026-12-16 | A client is always quoted from their assigned price list, whatever the request says | Section 5.5 |
+| 2026-12-16 | Bid steps are a step table per auction (kind "bid step"). Without one the highest-bid result says so and uses 1 | Nothing invented |
+| 2026-12-16 | Only the texts needed by browser-side code are sent to the browser | Keeps staff-only labels out of client pages |
 | 2026-12-16 | Lot list has no total count and pages by cursor | Counting 400,000 rows on each search is what makes lists slow |
 | 2026-12-16 | Import accepts CSV text only (comma, semicolon, tab or pipe) | Streams with constant memory. An .xlsx member file must be saved as CSV first. **Check against the real file** |
 | 2026-12-16 | Engine size is read from the engine text only when it states litres or cm³ | Otherwise it stays "not set": nothing invented |

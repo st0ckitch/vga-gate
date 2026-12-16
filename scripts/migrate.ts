@@ -31,6 +31,16 @@ export async function runMigrations(migrateUrl: string, appUrl: string) {
     await client.query(`grant select, insert, update, delete on all tables in schema ${BOSS_SCHEMA} to ${ident}`);
     await client.query(`grant usage, select on all sequences in schema ${BOSS_SCHEMA} to ${ident}`);
     await client.query(`grant execute on all functions in schema ${BOSS_SCHEMA} to ${ident}`);
+
+    // starting customs values of TASK.md 7.3, loaded once and marked unconfirmed
+    const { rows } = await client.query("select 1 from customs_profile where country = 'GE' limit 1");
+    if (rows.length === 0) {
+      const { GEORGIA_STARTING_DATE, GEORGIA_STARTING_RULES } = await import("../src/server/costs/customs");
+      const p = await client.query("insert into customs_profile (country, name, currency, starts_on) values ('GE', 'Georgia', 'GEL', $1) returning id", [GEORGIA_STARTING_DATE]);
+      for (const [i, rule] of GEORGIA_STARTING_RULES.entries()) {
+        await client.query("insert into customs_rule (profile_id, position, rule) values ($1, $2, $3)", [p.rows[0].id, i, JSON.stringify(rule)]);
+      }
+    }
   } finally {
     await client.end();
   }

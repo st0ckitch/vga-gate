@@ -74,6 +74,19 @@ export const policy = {
   /** a manager may look at the watchlists of people in their office */
   viewWatchlistOf: (a: Actor, t: TargetUser) => a.userId === t.userId || isOwner(a) || managesUser(a, t),
 
+  // ---- costs ----
+  /** fee tables, price lists, customs, titles and exchange rates are the owner's tables */
+  manageCostTables: (a: Actor) => isOwner(a),
+  seeCostTables: (a: Actor) => isStaff(a),
+  /** cost price and margin: staff only, never a client, also not in API responses */
+  seeCostAndMargin: (a: Actor) => isStaff(a),
+  useCalculator: (a: Actor) => a.roles.length > 0,
+  viewQuote(a: Actor, q: { createdBy: string; clientId: string | null; clientOfficeId: string | null }): boolean {
+    if (a.userId === q.createdBy || a.userId === q.clientId) return true;
+    if (isOwner(a)) return true;
+    return q.clientOfficeId !== null && a.roles.some((r) => STAFF_ROLES.includes(r.role) && r.officeId === q.clientOfficeId);
+  },
+
   // ---- action log ----
   viewLogRow: (a: Actor, row: { officeId: string | null }) =>
     isOwner(a) || (row.officeId !== null && officesWith(a, "manager").includes(row.officeId)),

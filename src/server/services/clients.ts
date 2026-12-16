@@ -17,7 +17,7 @@ export type ClientView = {
   officeName: string;
 };
 /** Staff also see the notes. */
-export type ClientStaffView = ClientView & { officeId: string; staffNotes: string | null };
+export type ClientStaffView = ClientView & { officeId: string; staffNotes: string | null; priceListId: string | null };
 
 async function load(id: string) {
   if (!uuid.safeParse(id).success) return null;
@@ -28,6 +28,7 @@ async function load(id: string) {
       company: clientProfile.company,
       phone: clientProfile.phone,
       staffNotes: clientProfile.staffNotes,
+      priceListId: clientProfile.priceListId,
       name: user.name,
       email: user.email,
       officeName: office.name,
@@ -55,7 +56,7 @@ export async function getClient(actor: Actor, id: string): Promise<{ staff: bool
     officeName: row.officeName,
   };
   if (policy.seeClientStaffFields(actor, row) && actor.userId !== row.userId) {
-    return { staff: true, client: { ...base, officeId: row.officeId, staffNotes: row.staffNotes } };
+    return { staff: true, client: { ...base, officeId: row.officeId, staffNotes: row.staffNotes, priceListId: row.priceListId } };
   }
   return { staff: false, client: base };
 }

@@ -22,6 +22,8 @@ export async function remindStaleImport(now = new Date()): Promise<number> {
 }
 
 export async function runDaily() {
+  const { fetchNbgRate } = await import("../services/cost-tables");
+  await fetchNbgRate();
   await remindStaleImport();
 }
 
