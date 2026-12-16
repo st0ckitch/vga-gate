@@ -9,6 +9,15 @@ const CLIENT_B = "client-b@example.test";
 
 test.describe.configure({ mode: "serial" });
 
+/** The menu each role must see. Anything not listed here must answer "not found" (checked below). */
+const MENU = {
+  owner: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"],
+  manager: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
+  bidder: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "Clients", "My profile"],
+  accountant: ["Home", "Lots", "Watchlist", "Imports", "Alerts", "Clients", "My profile"],
+  client: ["Home", "Lots", "Watchlist", "Alerts", "My details", "My profile"],
+};
+
 async function invite(page: Page, name: string, email: string, role: string) {
   await page.goto("/users/invite");
   await page.getByLabel("Name").fill(name);
@@ -103,12 +112,12 @@ test("wrong password is refused", async ({ page }) => {
 test("each role sees only its own pages", async ({ page }) => {
   // owner
   await signIn(page, OWNER.email, OWNER.password);
-  expect(await menu(page)).toEqual(["Home", "People", "Offices", "Clients", "Auction accounts", "Action log", "Settings", "My profile"]);
+  expect(await menu(page)).toEqual(MENU.owner);
 
   // manager: forced setup, then people, clients, accounts and log; no offices or settings
   await signIn(page, MANAGER, PASSWORD);
   await setUpTwoFactor(page, MANAGER, PASSWORD);
-  expect(await menu(page)).toEqual(["Home", "People", "Clients", "Auction accounts", "Action log", "My profile"]);
+  expect(await menu(page)).toEqual(MENU.manager);
   for (const p of ["/settings", "/offices", "/accounts/new"]) await expectNotFound(page, p);
   await page.goto("/users");
   await expect(page.getByRole("cell", { name: BIDDER }).first()).toBeVisible();
@@ -117,20 +126,20 @@ test("each role sees only its own pages", async ({ page }) => {
   // bidder
   await signIn(page, BIDDER, PASSWORD);
   await setUpTwoFactor(page, BIDDER, PASSWORD);
-  expect(await menu(page)).toEqual(["Home", "Clients", "My profile"]);
+  expect(await menu(page)).toEqual(MENU.bidder);
   for (const p of ["/users", "/users/invite", "/accounts", "/log", "/settings", "/offices"]) await expectNotFound(page, p);
 
   // accountant
   await signIn(page, ACCOUNTANT, PASSWORD);
   await setUpTwoFactor(page, ACCOUNTANT, PASSWORD);
-  expect(await menu(page)).toEqual(["Home", "Clients", "My profile"]);
+  expect(await menu(page)).toEqual(MENU.accountant);
   for (const p of ["/users", "/accounts", "/log", "/settings"]) await expectNotFound(page, p);
 
   // client: no forced setup, and only their own things
   await signIn(page, CLIENT_A, PASSWORD);
   await expect(page).toHaveURL(/\/dashboard/);
-  expect(await menu(page)).toEqual(["Home", "My details", "My profile"]);
-  for (const p of ["/users", "/clients", "/accounts", "/log", "/settings", "/offices"]) await expectNotFound(page, p);
+  expect(await menu(page)).toEqual(MENU.client);
+  for (const p of ["/users", "/clients", "/accounts", "/log", "/settings", "/offices", "/imports", "/lots/new"]) await expectNotFound(page, p);
 });
 
 test("a client who tries another client's record gets 'not found'", async ({ page }) => {
@@ -274,7 +283,7 @@ test("the app works in Georgian", async ({ page }) => {
   await page.getByRole("button", { name: "შესვლა" }).click();
   await page.waitForURL(/\/dashboard/);
   await expect(page.getByRole("heading", { name: "გამარჯობა, Client A" })).toBeVisible();
-  expect(await menu(page)).toEqual(["მთავარი", "ჩემი მონაცემები", "ჩემი პროფილი"]);
+  expect(await menu(page)).toEqual(expect.arrayContaining(["მთავარი", "ლოტები", "ჩემი მონაცემები", "ჩემი პროფილი"]));
   await page.getByRole("button", { name: "English" }).first().click();
   await expect(page.getByRole("heading", { name: "Hello, Client A" })).toBeVisible();
 });

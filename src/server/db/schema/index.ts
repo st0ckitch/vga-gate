@@ -2,3 +2,4 @@ export * from "./auth";
 export * from "./people";
 export * from "./accounts";
 export * from "./system";
+export * from "./lots";

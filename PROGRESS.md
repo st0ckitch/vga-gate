@@ -26,6 +26,17 @@ Also in place:
 - Sign-in is rate limited (5 per minute per address), sessions can be ended by the owner, disabling a person ends their sessions.
 - The pure limit check (`checkLimits`) is written and tested now, including the 7.4 values 4,000 passes and 4,001 is blocked. Phase 4 wires it to bid requests.
 
+### Phase 2: lots and watchlists (branch `phase-2`)
+Built: 5.3 lots (import wizard, manual form, filters, saved searches, lot page, history) and 5.4 watchlists with reminders.
+
+| Item | State | Proof |
+|---|---|---|
+| A made-up file with 400,000 rows imports without running out of memory, and the time is reported | done | `pnpm bench:import` with a 256 MB heap limit: 400,000 rows (94 MB) in 36 s, peak process memory 196 MB. The time is also shown on the import page |
+| Bad rows are listed and the rest are imported | done | 400 bad rows listed, 399,600 imported. Integration and browser tests |
+| The same file is refused the second time | done | benchmark, integration and browser tests |
+| Search answers within 1 second on that data | done | slowest of nine searches on 400,000 lots: 107 ms |
+| A relisted VIN shows its timeline | done | integration test "history from our own records" |
+
 ## Open
 - Owner approval of `PLAN.md` and of Phase 1.
 - Section 13 answers: all nine are recorded as "later" (see `PLAN.md`, section 1).
@@ -50,6 +61,11 @@ Also in place:
 | 2026-12-16 | An authorised bidder must hold the bidder role, and "confirmed" needs the auction's approval date | Keeps the list honest |
 | 2026-12-16 | An account with no payment deadline is shown as blocked for approvals | Rule 6: a missing value is never guessed |
 | 2026-12-16 | "Unpaid purchases" limit counts the new bid as one more possible purchase | So a limit of 2 stops the third. **Confirm in Phase 4** |
+| 2026-12-16 | Lot list has no total count and pages by cursor | Counting 400,000 rows on each search is what makes lists slow |
+| 2026-12-16 | Import accepts CSV text only (comma, semicolon, tab or pipe) | Streams with constant memory. An .xlsx member file must be saved as CSV first. **Check against the real file** |
+| 2026-12-16 | Engine size is read from the engine text only when it states litres or cm³ | Otherwise it stays "not set": nothing invented |
+| 2026-12-16 | All staff roles may import and add lots; clients read lots without staff notes, seller and seller's minimum | Section 3 says "a staff member" uploads |
+| 2026-12-16 | Background jobs run inside the web process locally and in a separate worker on Railway (`WORKER_INLINE=0`) | Simple local setup, proper split in production |
 | 2026-12-16 | Roles are per office, except owner | A person can hold several roles (section 4) |
 
 ## How to run

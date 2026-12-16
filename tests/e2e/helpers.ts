@@ -1,13 +1,23 @@
 import { expect, type Page } from "@playwright/test";
 import * as OTPAuth from "otpauth";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import pg from "pg";
 import { e2eAppUrl } from "../../playwright.config";
 
 export const OWNER = { email: "owner@example.test", name: "Olga Owner", password: "owner-password-123" };
 export const PASSWORD = "a-long-test-password";
 
-/** Authenticator secrets collected while the tests run, by email. */
-export const secrets = new Map<string, string>();
+/** Authenticator secrets collected while the tests run, by email. Kept in a file so every spec file can sign in. */
+const SECRETS_FILE = join(process.cwd(), "var", "e2e-secrets.json");
+const readSecrets = (): Record<string, string> => (existsSync(SECRETS_FILE) ? JSON.parse(readFileSync(SECRETS_FILE, "utf8")) : {});
+export const secrets = {
+  get: (email: string): string | undefined => readSecrets()[email],
+  set(email: string, secret: string) {
+    mkdirSync(join(process.cwd(), "var"), { recursive: true });
+    writeFileSync(SECRETS_FILE, JSON.stringify({ ...readSecrets(), [email]: secret }));
+  },
+};
 
 export const code = (secret: string) => new OTPAuth.TOTP({ secret: OTPAuth.Secret.fromBase32(secret), digits: 6, period: 30 }).generate();
 

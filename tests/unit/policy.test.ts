@@ -3,7 +3,7 @@ import { type Actor, officeScope, policy } from "@/server/policy";
 
 const A = "00000000-0000-4000-8000-00000000000a";
 const B = "00000000-0000-4000-8000-00000000000b";
-const mk = (id: string, roles: Actor["roles"]): Actor => ({ userId: id, name: id, email: id + "@x.test", locale: "en", twoFactorEnabled: true, roles });
+const mk = (id: string, roles: Actor["roles"]): Actor => ({ userId: id, name: id, email: id + "@x.test", locale: "en", timeZone: "Asia/Tbilisi", twoFactorEnabled: true, roles });
 
 const owner = mk("owner", [{ role: "owner", officeId: null }]);
 const managerA = mk("mA", [{ role: "manager", officeId: A }]);

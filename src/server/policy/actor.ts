@@ -8,6 +8,7 @@ export type Actor = {
   name: string;
   email: string;
   locale: string;
+  timeZone: string;
   twoFactorEnabled: boolean;
   roles: ActorRole[];
 };

@@ -9,6 +9,10 @@ import { type Actor, hasRole, isStaff, policy } from "@/server/policy";
 function menu(a: Actor) {
   return [
     { href: "/dashboard", key: "dashboard", show: true },
+    { href: "/lots", key: "lots", show: policy.seeLots(a) },
+    { href: "/watchlist", key: "watchlist", show: policy.seeLots(a) },
+    { href: "/imports", key: "imports", show: policy.importLots(a) },
+    { href: "/notifications", key: "notifications", show: true },
     { href: "/users", key: "users", show: policy.seeUsers(a) },
     { href: "/offices", key: "offices", show: policy.seeOffices(a) },
     { href: "/clients", key: "clients", show: isStaff(a) },

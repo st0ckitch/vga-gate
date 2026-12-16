@@ -6,7 +6,7 @@ import { testAppUrl, testMigrateUrl } from "./env";
 export default async function setup() {
   const c = new pg.Client({ connectionString: testMigrateUrl });
   await c.connect();
-  await c.query("drop schema if exists public cascade; drop schema if exists drizzle cascade; create schema public;");
+  await c.query("drop schema if exists public cascade; drop schema if exists drizzle cascade; drop schema if exists pgboss cascade; create schema public;");
   await c.end();
   await runMigrations(testMigrateUrl, testAppUrl);
 }

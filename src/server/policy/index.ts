@@ -64,6 +64,16 @@ export const policy = {
   revealBuyerNumber: (a: Actor) => isOwner(a),
   manageSettings: (a: Actor) => isOwner(a),
 
+  // ---- lots ----
+  /** every signed-in person with a role may read lots (rule 5: nobody else) */
+  seeLots: (a: Actor) => a.roles.length > 0,
+  manageLots: (a: Actor) => isStaff(a),
+  importLots: (a: Actor) => isStaff(a),
+  /** staff notes, seller and seller's minimum price */
+  seeLotStaffFields: (a: Actor) => isStaff(a),
+  /** a manager may look at the watchlists of people in their office */
+  viewWatchlistOf: (a: Actor, t: TargetUser) => a.userId === t.userId || isOwner(a) || managesUser(a, t),
+
   // ---- action log ----
   viewLogRow: (a: Actor, row: { officeId: string | null }) =>
     isOwner(a) || (row.officeId !== null && officesWith(a, "manager").includes(row.officeId)),

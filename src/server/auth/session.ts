@@ -14,7 +14,7 @@ export async function loadActor(userId: string): Promise<Actor | null> {
     .select({ role: roleAssignment.role, officeId: roleAssignment.officeId })
     .from(roleAssignment)
     .where(eq(roleAssignment.userId, userId));
-  return { userId: u.id, name: u.name, email: u.email, locale: u.locale, twoFactorEnabled: u.twoFactorEnabled, roles };
+  return { userId: u.id, name: u.name, email: u.email, locale: u.locale, timeZone: u.timeZone, twoFactorEnabled: u.twoFactorEnabled, roles };
 }
 
 /** The signed-in person, or null. Cached for the length of one request. */

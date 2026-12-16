@@ -21,7 +21,7 @@ export default defineConfig({
   globalSetup: "./tests/e2e/global-setup.ts",
   use: { baseURL, trace: "off" },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /main-path\.spec\.ts/ },
+    { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /\d\d-.*\.spec\.ts/ },
     { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts/, dependencies: ["desktop"] },
   ],
   webServer: {
@@ -34,6 +34,7 @@ export default defineConfig({
       DATABASE_MIGRATE_URL: e2eMigrateUrl,
       BETTER_AUTH_URL: baseURL,
       AUTH_RATE_LIMIT: "relaxed",
+      UPLOAD_DIR: "var/e2e-uploads",
     },
   },
 });

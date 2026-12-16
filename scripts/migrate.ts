@@ -6,6 +6,8 @@ import "dotenv/config";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
+import { PgBoss } from "pg-boss";
+import { BOSS_SCHEMA, QUEUES } from "../src/server/jobs/queues";
 
 export async function runMigrations(migrateUrl: string, appUrl: string) {
   const appUser = decodeURIComponent(new URL(appUrl).username);
@@ -18,6 +20,17 @@ export async function runMigrations(migrateUrl: string, appUrl: string) {
     await client.query(`grant select, insert, update, delete on all tables in schema public to ${ident}`);
     await client.query(`grant usage, select on all sequences in schema public to ${ident}`);
     await client.query(`revoke update, delete, truncate, references, trigger on action_log from ${ident}`);
+
+    // job queue: the schema owner creates the schema and the queues, the runtime user only uses them
+    const boss = new PgBoss({ connectionString: migrateUrl, schema: BOSS_SCHEMA, supervise: false, schedule: false });
+    boss.on("error", () => {});
+    await boss.start();
+    for (const q of Object.values(QUEUES)) await boss.createQueue(q);
+    await boss.stop({ graceful: false });
+    await client.query(`grant usage on schema ${BOSS_SCHEMA} to ${ident}`);
+    await client.query(`grant select, insert, update, delete on all tables in schema ${BOSS_SCHEMA} to ${ident}`);
+    await client.query(`grant usage, select on all sequences in schema ${BOSS_SCHEMA} to ${ident}`);
+    await client.query(`grant execute on all functions in schema ${BOSS_SCHEMA} to ${ident}`);
   } finally {
     await client.end();
   }
