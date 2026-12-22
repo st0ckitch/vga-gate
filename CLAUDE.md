@@ -4,12 +4,19 @@ Read `TASK.md` (scope), `PLAN.md` (how) and `PROGRESS.md` (state) before working
 
 ## Rules that never change
 
-These apply to every phase. If a request conflicts with rules 1 to 5, stop and ask the owner.
+These apply to every phase. If a request conflicts with rules 2 or 5, stop and ask the owner.
 
-1. **No scraping.** Do not build or run a crawler, headless browser, hidden-API client or page-reading extension for any auction site. Do not open auction sites with browser or fetch tools, even to test.
+> **Changed by the owner on 22 December 2026.** Rules 1, 3 and 4 below are withdrawn. Rules 2, 5, 6, 7 and 8 stay.
+> What this allows: a browser extension that reads the auction page a signed-in person has open, bidding helped or
+> placed by software inside the limits the app enforces, and keeping the auction session in the app (encrypted, never logged).
+> What it does not allow: anything under rule 2. A server-side crawler needs ban evasion to work, so none is built.
+> The server itself still sends no request to an auction site; only the extension, in a person's own browser, touches one.
+
+
+1. ~~**No scraping.** Do not build or run a crawler, headless browser, hidden-API client or page-reading extension for any auction site. Do not open auction sites with browser or fetch tools, even to test.~~ *Withdrawn by the owner, 22 December 2026.*
 2. **No ban evasion.** No proxies or IP rotation, CAPTCHA solving, fingerprint spoofing or fake browser identities.
-3. **No automatic bidding.** A person who is an authorised bidder places each bid on the auction's own site.
-4. **No auction logins in the app.** Never ask for, store or log auction passwords, cookies or session tokens.
+3. ~~**No automatic bidding.** A person who is an authorised bidder places each bid on the auction's own site.~~ *Withdrawn by the owner, 22 December 2026.*
+4. ~~**No auction logins in the app.** Never ask for, store or log auction passwords, cookies or session tokens.~~ *Withdrawn by the owner, 22 December 2026.*
 5. **Auction data stays inside.** Lot data and photos are visible only to logged-in users. They are never published or resold.
 6. **Nothing invented.** Fees, tariffs, taxes and deadlines come from tables the owner fills in. If a value is missing, show "not set" and mark the total as incomplete.
 7. **Checks run on the server.** Every permission and limit is enforced there. Hiding a button is not a check.
