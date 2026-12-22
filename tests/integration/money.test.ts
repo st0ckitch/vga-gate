@@ -2,17 +2,17 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { and, eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import { db } from "@/server/db/client";
-import { actionLog, document, invoice, invoiceCounter, lot, notification, purchase, purchaseEvent } from "@/server/db/schema";
+import { actionLog, document, invoice, invoiceCounter, invoiceLine, lot, notification, purchase, purchaseEvent } from "@/server/db/schema";
 import type { Actor } from "@/server/policy";
 import { saveAccount, saveBidder } from "@/server/services/accounts";
 import { approveBid, createBidRequest, recordPlaced, recordWon, submitBidRequest } from "@/server/services/bids";
 import { assignPriceList, createFeeTable, createPriceList, createPriceListVersion, setManualRate, today } from "@/server/services/cost-tables";
 import { documentsFor } from "@/server/services/documents";
 import { invoiceExcel, invoicePdf } from "@/server/services/invoice-files";
-import { clientBalances, createInvoice, getInvoice, lineAmount, listInvoices, recordPayment, sendInvoice, updateInvoice, voidInvoice } from "@/server/services/invoices";
+import { autoInvoiceForPurchase, clientBalances, createInvoice, getInvoice, lineAmount, listInvoices, recordPayment, sendInvoice, updateInvoice, voidInvoice } from "@/server/services/invoices";
 import { setLimits } from "@/server/services/limits";
 import { saveManualLot } from "@/server/services/lots";
 import { getPurchase, listPurchases, markPaid, sendPaymentAlerts, setPurchaseStage, setRealCost, setShipping } from "@/server/services/purchases";
@@ -374,5 +374,40 @@ describe("reports (5.9)", () => {
     await expect(report(bidder, { group: "month", from: "2020-01-01", to: "2099-12-31" })).rejects.toBeInstanceOf(ForbiddenError);
     // a period with nothing in it
     expect((await report(owner, { group: "month", from: "2001-01-01", to: "2001-12-31" })).totals).toMatchObject({ requested: 0, winRate: null, margin: null, estimateAccuracy: null });
+  });
+});
+
+describe("automatic invoice on a win (settings)", () => {
+  afterAll(async () => {
+    await setSetting(owner, "autoInvoiceOnWin", false);
+    await setSetting(owner, "autoInvoiceSend", false);
+    await setSetting(owner, "autoInvoiceInGeorgian", false);
+  });
+
+  it("off by default: a win makes no invoice", async () => {
+    const { purchaseId } = await wonCar(client, "1600");
+    expect((await db.select().from(invoice).where(eq(invoice.purchaseId, purchaseId))).length).toBe(0);
+  });
+
+  it("switched on: a win drafts an invoice from the estimate, never doubled; with send it goes out, in the chosen language, logged as automatic", async () => {
+    await setSetting(owner, "autoInvoiceOnWin", true);
+    const { purchaseId } = await wonCar(client, "1700");
+    const [inv] = await db.select().from(invoice).where(eq(invoice.purchaseId, purchaseId));
+    expect(inv).toMatchObject({ status: "draft", language: "en", createdBy: null });
+    expect((await db.select().from(invoiceLine).where(eq(invoiceLine.invoiceId, inv!.id))).length).toBeGreaterThan(0);
+    expect((await listInvoices(client)).some((x) => x.id === inv!.id)).toBe(false); // a draft is not the client's to see
+    await autoInvoiceForPurchase(purchaseId); // the win's follow-up, run again
+    expect((await db.select().from(invoice).where(eq(invoice.purchaseId, purchaseId))).length).toBe(1); // still one
+
+    await setSetting(owner, "autoInvoiceSend", true);
+    await setSetting(owner, "autoInvoiceInGeorgian", true);
+    const { purchaseId: p2 } = await wonCar(client, "1800");
+    const [inv2] = await db.select().from(invoice).where(eq(invoice.purchaseId, p2));
+    expect(inv2).toMatchObject({ status: "sent", language: "ka" });
+    expect(inv2!.sentAt).not.toBeNull();
+    expect((await listInvoices(client)).some((x) => x.id === inv2!.id)).toBe(true); // sent: the client sees it
+    const log = await db.select().from(actionLog).where(eq(actionLog.entityId, inv2!.id));
+    expect(log.some((r) => r.action === "invoice.auto_created" && r.actorId === null)).toBe(true);
+    expect(log.some((r) => r.action === "invoice.auto_sent")).toBe(true);
   });
 });

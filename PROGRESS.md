@@ -106,6 +106,8 @@ Not exercised against the real outside services in this environment (no keys, an
 | 2026-12-16 | Partners: a new role "partner"; a partner invites its own clients up to a number, and sets their limits up to caps, all set by the owner. Automatic approval stays with the owner | 5.14. An empty cap blocks |
 | 2026-12-16 | Settings are read through the open transaction when there is one | Found by the ten-approvals-at-once test: a second connection per transaction can exhaust the pool |
 | 2026-12-16 | An invoice gets its number when it is created, and can never be deleted, only voided | The only way to have no gaps with editable drafts |
+| 2026-12-22 | Automatic invoice on a win (owner setting, off by default): drafts from the frozen estimate, can also send, English or Georgian. Never doubled; a system actor, logged as automatic | Removes the retype step AuctionGate automates. Auto-approval and overdue chasing already existed |
+| 2026-12-22 | The invite screen shows the invitation link when no mail server is set | So testers can be onboarded on the live app without SMTP |
 | 2026-12-22 | **Owner withdrew rules 1, 3 and 4** (no scraping, no automatic bidding, no auction logins in the app). Rules 2 and 5 to 8 stay | Owner's decision, to automate bidding through a browser extension. The buyer-account risk named in section 1 is accepted by the owner |
 | 2026-12-16 | Stage files are hidden from the client unless ticked at upload | Auction paperwork can show the buyer number. **Confirm**: files uploaded earlier are now staff-only |
 | 2026-12-16 | First deployment runs the background jobs inside the web service | One service is cheaper. Split into web and worker (`WORKER_INLINE=0`) when imports get heavy |

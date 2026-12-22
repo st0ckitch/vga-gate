@@ -12,9 +12,12 @@ import { createOffice, endUserSessions, setUserRoles, setUserStatus } from "@/se
 export async function inviteAction(_: ActionState, data: FormData): Promise<ActionState> {
   const actor = await requireSession();
   return run(async () => {
-    await createInvitation(actor, { email: str(data, "email"), name: str(data, "name"), roles: rolesFrom(data) });
+    const { token } = await createInvitation(actor, { email: str(data, "email"), name: str(data, "name"), roles: rolesFrom(data) });
     revalidatePath("/users");
-    return (await getTranslations("users"))("inviteSent");
+    const t = await getTranslations("users");
+    // with no mail server the email only reaches the outbox table, so show the link for the owner to pass on
+    if (!process.env.SMTP_URL) return t("inviteLink", { link: `${process.env.BETTER_AUTH_URL ?? ""}/invite/${token}` });
+    return t("inviteSent");
   });
 }
 

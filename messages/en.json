@@ -233,7 +233,8 @@
     "validUntil": "Valid until",
     "saveLimits": "Save limits",
     "defaultAccount": "Default auction account (automatic approval)",
-    "defaultBidder": "Default bidder (automatic approval)"
+    "defaultBidder": "Default bidder (automatic approval)",
+    "inviteLink": "Invitation created. No mail server is set, so copy this link and send it to the person yourself: {link}"
   },
   "offices": {
     "title": "Offices",
@@ -343,7 +344,13 @@
     "featureBrowserHelper": "Browser helper",
     "featureBrowserHelperHint": "The toolbar button that opens a lot in this app from the address bar.",
     "damageDailyCapUsd": "Damage estimate: daily spending cap (USD)",
-    "damagePerUserDaily": "Damage estimate: estimates per person per day"
+    "damagePerUserDaily": "Damage estimate: estimates per person per day",
+    "autoInvoiceOnWin": "Draft an invoice automatically when a car is won",
+    "autoInvoiceOnWinHint": "Off by default. Makes a draft invoice from the frozen estimate as soon as a win is recorded, for a car that has a client.",
+    "autoInvoiceSend": "Send the automatic invoice at once",
+    "autoInvoiceSendHint": "Only with the setting above. Sends the invoice to the client straight away. A car whose price list is missing has no lines, so it stays a draft.",
+    "autoInvoiceInGeorgian": "Make the automatic invoice in Georgian",
+    "autoInvoiceInGeorgianHint": "Off by default means English. The accountant can still make a separate invoice in the other language by hand."
   },
   "profile": {
     "title": "My profile",

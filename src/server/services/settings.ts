@@ -36,6 +36,13 @@ export const SETTINGS = {
   companyVatStatus: z.string().max(200).default(""),
   /** days until an invoice is due. 0 = no due date */
   invoiceDueDays: z.coerce.number().int().min(0).max(365).default(0),
+  // ---- automatic invoicing on a won car ----
+  /** draft an invoice automatically when a car is won */
+  autoInvoiceOnWin: z.boolean().default(false),
+  /** also send it to the client at once (only if it has lines; otherwise it stays a draft) */
+  autoInvoiceSend: z.boolean().default(false),
+  /** make the automatic invoice in Georgian instead of English */
+  autoInvoiceInGeorgian: z.boolean().default(false),
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS;

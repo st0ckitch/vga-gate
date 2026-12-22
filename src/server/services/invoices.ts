@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/errors";
 import { D, roundMoney, sum } from "@/lib/money";
@@ -68,15 +68,15 @@ async function linesFromPurchase(purchaseId: string): Promise<LineInput[]> {
 const createInput = z.object({ purchaseId: z.preprocess(emptyToNull, uuid.nullable()).default(null), clientId: z.preprocess(emptyToNull, uuid.nullable()).default(null), language: z.enum(["en", "ka"]).default("en") });
 
 /** A draft with its number, built from the purchase without retyping. */
-export async function createInvoice(actor: Actor, input: unknown, opts: { failAfterNumber?: boolean } = {}): Promise<string> {
+export async function createInvoice(actor: Actor | null, input: unknown, opts: { failAfterNumber?: boolean } = {}): Promise<string> {
   const v = parse(createInput, input);
   const [p] = v.purchaseId ? await db.select().from(purchase).where(eq(purchase.id, v.purchaseId)) : [];
-  if (v.purchaseId && (!p || !policy.viewPurchase(actor, p))) throw new NotFoundError();
+  if (v.purchaseId && (!p || (actor && !policy.viewPurchase(actor, p)))) throw new NotFoundError();
   const clientId = p?.clientId ?? v.clientId;
   if (!clientId) throw new AppError("invoiceNeedsClient");
   const [c] = await db.select({ userId: clientProfile.userId, officeId: clientProfile.officeId, company: clientProfile.company, name: user.name, email: user.email }).from(clientProfile).innerJoin(user, eq(user.id, clientProfile.userId)).where(eq(clientProfile.userId, clientId));
   if (!c) throw new NotFoundError();
-  if (!policy.manageInvoices(actor, c)) throw new ForbiddenError();
+  if (actor && !policy.manageInvoices(actor, c)) throw new ForbiddenError();
   const lines = p ? await linesFromPurchase(p.id) : [];
   const settings = await getSettings();
   const issueDate = today();
@@ -88,18 +88,18 @@ export async function createInvoice(actor: Actor, input: unknown, opts: { failAf
     if (opts.failAfterNumber) throw new Error("save failed (test)");
     const [inv] = await tx
       .insert(invoice)
-      .values({ number, year, seq, clientId, officeId: c.officeId, purchaseId: p?.id ?? null, language: v.language, issueDate, dueDate, exchangeRate: rate?.rate ?? null, exchangeRateDay: rate?.day ?? null, buyer: { name: c.name, company: c.company, email: c.email }, createdBy: actor.userId })
+      .values({ number, year, seq, clientId, officeId: c.officeId, purchaseId: p?.id ?? null, language: v.language, issueDate, dueDate, exchangeRate: rate?.rate ?? null, exchangeRateDay: rate?.day ?? null, buyer: { name: c.name, company: c.company, email: c.email }, createdBy: actor?.userId ?? null })
       .returning({ id: invoice.id });
     await writeLines(tx, inv!.id, lines);
-    await logAction(tx, actor, { action: "invoice.created", entityType: "invoice", entityId: inv!.id, officeId: c.officeId, newValues: { number, clientId, purchaseId: p?.id ?? null, lines: lines.length } });
+    await logAction(tx, actor, { action: actor ? "invoice.created" : "invoice.auto_created", entityType: "invoice", entityId: inv!.id, officeId: c.officeId, newValues: { number, clientId, purchaseId: p?.id ?? null, lines: lines.length, automatic: actor ? 0 : 1 } });
     return inv!.id;
   });
 }
 
-async function locked(tx: Tx, actor: Actor, id: string) {
+async function locked(tx: Tx, actor: Actor | null, id: string) {
   const [inv] = await tx.select().from(invoice).where(eq(invoice.id, parse(uuid, id))).for("update");
-  if (!inv || !policy.viewInvoice(actor, inv)) throw new NotFoundError();
-  if (!policy.manageInvoices(actor, inv)) throw new ForbiddenError();
+  if (!inv || (actor && !policy.viewInvoice(actor, inv))) throw new NotFoundError();
+  if (actor && !policy.manageInvoices(actor, inv)) throw new ForbiddenError();
   return inv;
 }
 
@@ -120,7 +120,7 @@ export async function updateInvoice(actor: Actor, id: string, input: unknown) {
   });
 }
 
-export async function sendInvoice(actor: Actor, id: string) {
+export async function sendInvoice(actor: Actor | null, id: string) {
   const s = await getSettings();
   const seller: CompanyDetails = { legalName: s.companyLegalName, idNumber: s.companyIdNumber, address: s.companyAddress, bankDetails: s.companyBankDetails, vatStatus: s.companyVatStatus };
   await db.transaction(async (tx) => {
@@ -129,7 +129,7 @@ export async function sendInvoice(actor: Actor, id: string) {
     const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(invoiceLine).where(eq(invoiceLine.invoiceId, id));
     if (!n || n.n === 0) throw new AppError("invoiceEmpty");
     await tx.update(invoice).set({ status: "sent", sentAt: new Date(), seller }).where(eq(invoice.id, id));
-    await logAction(tx, actor, { action: "invoice.sent", entityType: "invoice", entityId: id, officeId: inv.officeId, newValues: { number: inv.number, total: inv.total } });
+    await logAction(tx, actor, { action: actor ? "invoice.sent" : "invoice.auto_sent", entityType: "invoice", entityId: id, officeId: inv.officeId, newValues: { number: inv.number, total: inv.total, automatic: actor ? 0 : 1 } });
     await notify(tx, [{ userId: inv.clientId, type: "invoiceSent", data: { number: inv.number, amount: inv.total }, link: `/invoices/${id}`, dedupeKey: `invoice:${id}` }]);
   });
 }
@@ -247,4 +247,25 @@ export async function clientBalances(actor: Actor) {
     .groupBy(invoice.clientId, user.name)
     .orderBy(asc(user.name));
   return rows.map((r) => ({ ...r, balance: D(r.invoiced).minus(r.paid).toFixed(2) }));
+}
+
+/**
+ * Called once when a car is won. When the owner has switched it on and the purchase has a client,
+ * drafts an invoice from the frozen estimate, and sends it too when that is switched on and it has lines.
+ * It never makes a second invoice for the same purchase, and a failure here must never undo the win.
+ */
+export async function autoInvoiceForPurchase(purchaseId: string): Promise<string | null> {
+  const s = await getSettings();
+  if (!s.autoInvoiceOnWin) return null;
+  const [p] = await db.select().from(purchase).where(eq(purchase.id, purchaseId));
+  if (!p || !p.clientId) return null; // no client, no invoice
+  const [existing] = await db.select({ id: invoice.id }).from(invoice).where(and(eq(invoice.purchaseId, purchaseId), ne(invoice.status, "void"))).limit(1);
+  if (existing) return existing.id; // already invoiced
+  const id = await createInvoice(null, { purchaseId, language: s.autoInvoiceInGeorgian ? "ka" : "en" });
+  if (s.autoInvoiceSend) {
+    const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(invoiceLine).where(eq(invoiceLine.invoiceId, id));
+    // a car whose price list is missing has no lines: leave it a draft for the accountant to finish
+    if (n!.n > 0) await sendInvoice(null, id).catch((e) => { if (!(e instanceof AppError)) throw e; });
+  }
+  return id;
 }

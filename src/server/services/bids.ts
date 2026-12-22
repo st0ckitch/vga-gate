@@ -461,6 +461,9 @@ export async function recordWon(actor: Actor, id: string, finalPrice: unknown): 
   // the estimate the purchase is later compared with; a missing price list must never undo the win
   const { attachEstimate } = await import("./purchases");
   await attachEstimate(purchaseId).catch((e) => console.error("estimate:", e instanceof Error ? e.message : e));
+  // an automatic invoice, if the owner switched it on; a failure here must not undo the win
+  const { autoInvoiceForPurchase } = await import("./invoices");
+  await autoInvoiceForPurchase(purchaseId).catch((e) => console.error("auto-invoice:", e instanceof Error ? e.message : e));
   return purchaseId;
 }
 
