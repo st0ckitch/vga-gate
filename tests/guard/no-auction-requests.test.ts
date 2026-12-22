@@ -110,18 +110,26 @@ describe("no requests to auction sites", () => {
   });
 });
 
+// Changed on the owner's decision of 22 December 2026 (rule 1 withdrawn): the helper may read the page a person
+// has open, when they click. Everything else it was forbidden stays forbidden, and more is checked than before.
 describe("browser helper (5.13)", () => {
   const dir = join(ROOT, "extension");
   const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8"));
-  it("asks only for activeTab (and storage for its own setting): no host permissions, no content scripts", () => {
-    expect([...manifest.permissions].sort()).toEqual(["activeTab", "storage"]);
-    for (const key of ["host_permissions", "optional_host_permissions", "content_scripts", "web_accessible_resources", "externally_connectable", "optional_permissions"]) expect(manifest[key], key).toBeUndefined();
+  it("asks only for the tab that was clicked on (and storage for its own setting): no host permissions, no content scripts", () => {
+    expect([...manifest.permissions].sort()).toEqual(["activeTab", "scripting", "storage"]);
+    for (const key of ["host_permissions", "optional_host_permissions", "content_scripts", "background", "web_accessible_resources", "externally_connectable", "optional_permissions"]) expect(manifest[key], key).toBeUndefined();
   });
-  it("its code reads the tab address and nothing else: no page access, no requests", () => {
-    for (const f of ["background.js", "options.js"]) {
-      const code = readFileSync(join(dir, f), "utf8").replace(/\/\/.*$/gm, "");
-      expect(code, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|chrome\.scripting|executeScript|chrome\.webRequest|chrome\.cookies|document\.cookie|chrome\.debugger|sendMessage/);
+  it("sends no requests, touches no login, and presses nothing on the page", () => {
+    const scripts = readdirSync(dir).filter((f) => f.endsWith(".js"));
+    expect(scripts.sort()).toEqual(["config.js", "options.js", "parse.js", "popup.js"]);
+    for (const f of scripts) {
+      const code = readFileSync(join(dir, f), "utf8").replace(/^\s*\/\/.*$/gm, "");
+      expect(code, f).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|chrome\.webRequest|chrome\.cookies|document\.cookie|localStorage|sessionStorage|chrome\.debugger|sendMessage|password|\.click\s*\(|\.submit\s*\(|dispatchEvent|innerHTML|setInterval|chrome\.alarms/i);
     }
-    expect(readFileSync(join(dir, "background.js"), "utf8")).toContain("tab.url");
+  });
+  it("the only code run inside a page reads its title and visible text", () => {
+    const popup = readFileSync(join(dir, "popup.js"), "utf8");
+    expect(popup.match(/executeScript/g)).toHaveLength(1);
+    expect(popup).toContain("func: () => ({ title: document.title, text: document.body.innerText.slice(0, 100000) }) })");
   });
 });

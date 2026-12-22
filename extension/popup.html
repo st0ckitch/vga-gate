@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Auction Desk helper</title>
+    <style>
+      body { font: 13px system-ui, sans-serif; margin: 14px; width: 300px; color: #0f172a; }
+      h1 { font-size: 15px; margin: 0 0 8px; color: #1e3a8a; }
+      label { display: grid; grid-template-columns: 95px 1fr; gap: 8px; align-items: center; margin: 4px 0; color: #475569; }
+      input { padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; min-width: 0; }
+      button { width: 100%; margin-top: 10px; padding: 9px; border: 0; border-radius: 6px; background: #1d4ed8; color: #fff; font-weight: 600; cursor: pointer; }
+      p { color: #475569; margin: 8px 0 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Auction Desk helper</h1>
+    <div id="fields"></div>
+    <button id="open">Open in Auction Desk</button>
+    <p id="status" role="status">Reading the page…</p>
+    <script src="config.js"></script>
+    <script src="parse.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

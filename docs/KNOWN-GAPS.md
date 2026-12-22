@@ -15,7 +15,7 @@ Written 16 December 2026, at the end of Phase 7. Nothing here is hidden behind a
 | National Bank of Georgia rate | Tested with a stand-in. The address and answer format are from memory of the bank's public API | After deployment check "Cost tables → Exchange rate" the next morning. A typed-in rate always works |
 | vPIC VIN decoding | Tested with a stand-in | Open a lot with a full VIN and reload after a minute |
 | A real webhook receiver | Signing and retries are tested. No delivery left the machine | Point one webhook at your CRM and check the signature there |
-| The browser helper in a real browser | Its files are checked by a test (permissions, no page access). It was not loaded into Chrome | Load `extension/` unpacked and try it on one lot page |
+| The browser helper on real auction pages | It reads made-up pages correctly in Chromium. No real auction page was seen while it was written, and the toolbar click itself was not automated | Install it from "Browser helper", open one lot at each auction, and report which fields come out empty or wrong |
 
 ## Business rules still to confirm (section 13 and decisions made on the way)
 

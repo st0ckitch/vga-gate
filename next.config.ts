@@ -7,6 +7,8 @@ const production = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // the development badge is a second role="status" on the page and confuses the browser tests
+  devIndicators: false,
   serverExternalPackages: ["pg", "exceljs", "pg-boss", "@react-pdf/renderer"],
   experimental: { serverActions: { bodySizeLimit: "25mb" } },
   async headers() {

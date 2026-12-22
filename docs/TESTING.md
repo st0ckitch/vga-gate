@@ -33,6 +33,23 @@ None of these block the core test.
 
 ---
 
+## 0b. Demo data
+
+If the system was started with `SEED_DEMO_PASSWORD`, it already holds a "DEMO
+office", 15 made-up cars, bids at every step, three won cars and two invoices.
+The demo people share that password:
+
+| Email | Role | First sign-in |
+|---|---|---|
+| `demo-client1@example.test`, `demo-client2@example.test` | Client | Straight in |
+| `demo-manager@example.test` | Manager | Set up an authenticator first |
+| `demo-bidder@example.test` | Bidder | Set up an authenticator first |
+| `demo-accountant@example.test` | Accountant | Set up an authenticator first |
+
+You can then skip to section 6. Demo prices are invented.
+
+---
+
 ## 1. Sign in as the owner
 
 1. Open the app, sign in with your owner email and password.
@@ -187,8 +204,11 @@ and confirm that new approvals on **that account** are blocked until it is paid
   describes it. Calls without a key get 401.
 - **Webhooks:** add one to a test URL (e.g. a webhook.site address); a private
   address is refused.
-- **Browser helper:** `/lots/find` turns a lot's address into the lot in the
-  app. Nothing is fetched from the auction.
+- **Browser helper:** menu → Browser helper → Download, then follow the five
+  steps there. Open a lot page, click the button, check the fields, click "Open
+  in Auction Desk". A lot already in the app opens; a new one gives a filled-in
+  form. Note which fields are empty or wrong: it has not met a real auction
+  page yet.
 - **Damage estimate:** only if `ANTHROPIC_API_KEY` is set.
 
 **Check:** switch each extra off and confirm the rest of the app still works.

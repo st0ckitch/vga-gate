@@ -1,10 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Auction Desk helper",
-  "version": "1.0.0",
-  "description": "Opens the lot you are looking at in Auction Desk. Reads only the address of the tab, never the page.",
-  "permissions": ["activeTab", "storage"],
-  "action": { "default_title": "Open this lot in Auction Desk" },
-  "background": { "service_worker": "background.js" },
+  "version": "2.0.0",
+  "description": "Reads the lot page you have open, when you click, and opens the car in Auction Desk.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": { "default_title": "Send this lot to Auction Desk", "default_popup": "popup.html" },
   "options_page": "options.html"
 }

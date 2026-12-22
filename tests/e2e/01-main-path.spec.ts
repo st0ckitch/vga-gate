@@ -11,11 +11,11 @@ test.describe.configure({ mode: "serial" });
 
 /** The menu each role must see. Anything not listed here must answer "not found" (checked below). */
 const MENU = {
-  owner: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "API and webhooks", "Settings", "My profile"],
-  manager: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Imports", "Cost tables", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
-  bidder: ["Home", "Lots", "Watchlist", "Bids to place", "Bid requests", "Purchases", "Invoices", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
-  accountant: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
-  client: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Invoices", "Calculator", "Alerts", "My details", "My profile"],
+  owner: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Browser helper", "Imports", "Cost tables", "Alerts", "People", "Offices", "Clients", "Auction accounts", "Action log", "API and webhooks", "Settings", "My profile"],
+  manager: ["Home", "Lots", "Watchlist", "Approvals", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Browser helper", "Imports", "Cost tables", "Alerts", "People", "Clients", "Auction accounts", "Action log", "My profile"],
+  bidder: ["Home", "Lots", "Watchlist", "Bids to place", "Bid requests", "Purchases", "Invoices", "Calculator", "Browser helper", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  accountant: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Invoices", "Reports", "Calculator", "Browser helper", "Imports", "Cost tables", "Alerts", "Clients", "My profile"],
+  client: ["Home", "Lots", "Watchlist", "Bid requests", "Purchases", "Invoices", "Calculator", "Browser helper", "Alerts", "My details", "My profile"],
 };
 
 async function invite(page: Page, name: string, email: string, role: string) {
@@ -24,7 +24,8 @@ async function invite(page: Page, name: string, email: string, role: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel(role === "Owner" ? "Owner" : `${role} · Tbilisi`).check();
   await page.getByRole("button", { name: "Send invitation" }).click();
-  await expect(page.getByRole("status")).toContainText("Invitation sent");
+  // no mail server in the tests: the link is shown to the person who invites
+  await expect(page.getByRole("status")).toContainText(/Invitation created\..*\/invite\/[\w-]{20,}/);
 }
 
 const expectNotFound = async (page: Page, path: string) => {

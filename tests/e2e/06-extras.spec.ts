@@ -1,4 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { chromium, expect, test } from "@playwright/test";
 import { OWNER, PASSWORD, query, signIn } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
@@ -88,11 +92,61 @@ test("browser helper page: an address gives the lot; nothing is fetched from the
   await expect(page).toHaveURL(new RegExp(`/lots/${lot!.id}$`));
   await page.goto(`/lots/find?address=${encodeURIComponent(`https://www.${AUCTION_HOSTS[0]}/lot/99999999/`)}`);
   await expect(page.locator("p[role=status]")).toContainText("Lot 99999999 is not in our records yet.");
-  await page.getByRole("link", { name: "Add it by hand" }).click();
+  await page.getByRole("link", { name: "Add it to our records" }).click();
   await expect(page.getByLabel("Lot or stock number")).toHaveValue("99999999");
   await page.goto("/lots/find?address=https%3A%2F%2Fexample.test%2Fsomething");
   await expect(page.locator("p[role=status]")).toContainText("not a lot page we recognise");
   expect(outside).toEqual([]);
+});
+
+test("browser helper: downloaded from the app, it reads a lot page and opens a filled-in form", async ({ page }) => {
+  await signIn(page, OWNER.email, OWNER.password);
+  await page.goto("/helper");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download" }).click()]);
+  const dir = mkdtempSync(join(tmpdir(), "helper-e2e-"));
+  await download.saveAs(join(dir, "h.zip"));
+  execFileSync("python3", ["-m", "zipfile", "-e", join(dir, "h.zip"), dir]);
+  const ext = join(dir, "auction-desk-helper");
+  // A test cannot press the toolbar button, which is what grants access to one tab. This copy gets access to all pages instead.
+  const manifest = JSON.parse(readFileSync(join(ext, "manifest.json"), "utf8"));
+  writeFileSync(join(ext, "manifest.json"), JSON.stringify({ ...manifest, host_permissions: ["<all_urls>"] }));
+
+  // no name but localhost resolves in this browser: it cannot reach an auction even by connecting ahead of a page load
+  const context = await chromium.launchPersistentContext(join(dir, "profile"), { channel: "chromium", args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, "--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"] });
+  try {
+    // a made-up page at a made-up lot address: every request that is not for our own app is answered here and never leaves
+    const { AUCTION_HOSTS } = await import("../../src/lib/auction-links");
+    const address = `https://www.${AUCTION_HOSTS[0]}/lot/98765432/`;
+    await context.route(
+      (u) => u.protocol.startsWith("http") && u.hostname !== "localhost",
+      (r) => r.fulfill({ contentType: "text/html", body: "<title>2021 Kia Soul</title><p>VIN:</p><p>KNDJ23AU1M7000000</p><p>Odometer:</p><p>41,230 mi</p><p>Primary damage:</p><p>FRONT END</p><p>Sale location:</p><p>TX - HOUSTON</p>" }),
+    );
+    await context.addCookies(await page.context().cookies());
+    const lotPage = await context.newPage();
+    await lotPage.goto(address);
+
+    const settings = await context.newPage();
+    await settings.goto("chrome://extensions");
+    const id = await settings.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: { developerPrivate: { getExtensionsInfo: () => Promise<{ id: string; name: string }[]> } } }).chrome;
+      return (await api.developerPrivate.getExtensionsInfo()).find((e) => e.name === "Auction Desk helper")!.id;
+    });
+    const popup = await context.newPage();
+    // opened as a tab, the popup would find itself: point it at the lot page
+    await popup.addInitScript(() => {
+      const c = (globalThis as unknown as { chrome: { tabs: { query: (q: object) => Promise<{ url?: string }[]> } } }).chrome;
+      const real = c.tabs.query.bind(c.tabs);
+      c.tabs.query = async () => (await real({})).filter((t) => t.url?.includes("/lot/98765432"));
+    });
+    await popup.goto(`chrome-extension://${id}/popup.html`);
+    await expect(popup.locator("input[name=vin]")).toHaveValue("KNDJ23AU1M7000000");
+    const [opened] = await Promise.all([context.waitForEvent("page"), popup.getByRole("button", { name: "Open in Auction Desk" }).click()]);
+    await opened.getByRole("link", { name: "Add it to our records" }).click();
+    await expect(opened.getByLabel("Lot or stock number")).toHaveValue("98765432");
+    for (const [name, value] of Object.entries({ vin: "KNDJ23AU1M7000000", year: "2021", make: "KIA", model: "SOUL", odometer: "41230", primaryDamage: "FRONT END", state: "TX", yardName: "HOUSTON" })) await expect(opened.locator(`[name=${name}]`)).toHaveValue(value);
+  } finally {
+    await context.close();
+  }
 });
 
 test("partners: off by default; switched on, a partner manages its own clients inside the owner's caps", async ({ page }) => {

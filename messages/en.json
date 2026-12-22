@@ -40,7 +40,8 @@
     "damage": "Damage estimate",
     "integrations": "API and webhooks",
     "partners": "Partners",
-    "partner": "My clients"
+    "partner": "My clients",
+    "helper": "Browser helper"
   },
   "roles": {
     "owner": "Owner",
@@ -342,7 +343,7 @@
     "featureWebhooks": "Webhooks",
     "featureWebhooksHint": "When off, no event is queued or sent.",
     "featureBrowserHelper": "Browser helper",
-    "featureBrowserHelperHint": "The toolbar button that opens a lot in this app from the address bar.",
+    "featureBrowserHelperHint": "The button for Chrome and Edge that reads the lot page a person has open and opens the car in this app. Also hides its download page.",
     "damageDailyCapUsd": "Damage estimate: daily spending cap (USD)",
     "damagePerUserDaily": "Damage estimate: estimates per person per day",
     "autoInvoiceOnWin": "Draft an invoice automatically when a car is won",
@@ -1127,7 +1128,19 @@
     "title": "Open a lot",
     "notRecognised": "This address is not a lot page we recognise.",
     "notFound": "Lot {number} is not in our records yet.",
-    "add": "Add it by hand",
-    "help": "The browser helper reads only the address of the tab. It never reads the page."
+    "add": "Add it to our records",
+    "help": "The browser helper passes on the lot page you had open. Check the details before you save.",
+    "get": "Get the browser helper"
+  },
+  "helper": {
+    "title": "Browser helper",
+    "what": "A button for Chrome or Edge on a computer. Open a lot on the auction's site, click the button, and the car opens here with the details it found: VIN, year, make, model, engine, damage, title and yard.",
+    "download": "Download",
+    "s1": "Download the file and unzip it.",
+    "s2": "Open chrome://extensions (in Edge: edge://extensions).",
+    "s3": "Switch on \"Developer mode\".",
+    "s4": "Click \"Load unpacked\" and choose the folder auction-desk-helper.",
+    "s5": "Open a lot page and click the helper's button. Correct anything that is wrong, then click \"Open in Auction Desk\".",
+    "limits": "It reads a page only when you click. It never reads passwords, never presses anything on the auction's page and never places a bid. The sale date is not read: enter it yourself."
   }
 }

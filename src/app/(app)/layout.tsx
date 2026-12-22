@@ -21,6 +21,7 @@ function menu(a: Actor, s: SettingValues, damage: boolean) {
     { href: "/reports", key: "reports", show: policy.seeReports(a) },
     { href: "/calculator", key: "calculator", show: policy.useCalculator(a) },
     { href: "/damage", key: "damage", show: damage && policy.seeLots(a) },
+    { href: "/helper", key: "helper", show: s.featureBrowserHelper && policy.seeLots(a) },
     { href: "/partner", key: "partner", show: s.partnersEnabled && policy.actAsPartner(a) && !isStaff(a) },
     { href: "/imports", key: "imports", show: policy.importLots(a) },
     { href: "/costs", key: "costs", show: policy.seeCostTables(a) },
